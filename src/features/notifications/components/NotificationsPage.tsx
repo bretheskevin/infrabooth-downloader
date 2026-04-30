@@ -24,6 +24,7 @@ export function NotificationsPage() {
         containerClassName="flex-1 min-h-0 overflow-y-auto"
         sentinelClassName="h-4"
         onClose={handleClose}
+        markSeen
       />
     </div>
   );
