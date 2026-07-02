@@ -1,9 +1,6 @@
 import { useState, useEffect } from 'react';
 import { logger } from '@/lib/logger';
-
-interface WaveformData {
-  samples: number[];
-}
+import { fetchWaveformSamples } from '@/lib/waveform';
 
 export function useWaveform(waveformUrl: string | null) {
   const [samples, setSamples] = useState<number[] | null>(null);
@@ -19,13 +16,9 @@ export function useWaveform(waveformUrl: string | null) {
     const controller = new AbortController();
     setIsLoading(true);
 
-    fetch(waveformUrl, { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json() as Promise<WaveformData>;
-      })
-      .then((data) => {
-        setSamples(data.samples);
+    fetchWaveformSamples(waveformUrl, controller.signal)
+      .then((fetched) => {
+        setSamples(fetched);
       })
       .catch((err: unknown) => {
         if (err instanceof Error && err.name !== 'AbortError') {

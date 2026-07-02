@@ -28,6 +28,6 @@
     "noUncheckedIndexedAccess": true
   },
   "include": ["src"],
-  "exclude": ["src/bindings.ts"],
+  "exclude": ["src/bindings.ts", "src-remote"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }
