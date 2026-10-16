@@ -11,11 +11,6 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/lang/fr/).
 ### Fixed
 
 - Télécommande mobile : la barre d'état était illisible en thème clair
-## [1.39.1] - 2026-10-16
-
-### Fixed
-
-- Télécommande mobile : la barre d'état était illisible en thème clair
 ## [1.39.0] - 2026-10-14
 
 ### Added
