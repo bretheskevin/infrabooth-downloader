@@ -11,11 +11,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Phone remote: status bar was unreadable in light theme
-## [1.39.1] - 2026-10-16
-
-### Fixed
-
-- Phone remote: status bar was unreadable in light theme
 ## [1.39.0] - 2026-10-14
 
 ### Added
