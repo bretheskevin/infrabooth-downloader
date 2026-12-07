@@ -19,7 +19,7 @@ use tokio::time::sleep;
 
 use crate::models::error::ScApiError;
 use crate::services::client_id;
-use crate::services::http::{expand_short_link, resolve_sc_url, validate_api_response, RequestBuilderExt, API_V2_BASE};
+use crate::services::http::{expand_short_link, get_authed, resolve_sc_url, validate_api_response, API_V2_BASE};
 use crate::services::stream;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -448,7 +448,6 @@ where
         return Ok(vec![]);
     }
 
-    let client = &*crate::services::http::HTTP_CLIENT;
     let mut all_tracks = Vec::new();
     let chunks: Vec<_> = ids.chunks(50).collect();
     let total_chunks = chunks.len();
@@ -459,7 +458,7 @@ where
 
         let url = format!("{}/tracks?ids={}&client_id={}", API_V2_BASE, ids_param, cid);
 
-        let response = client.get(&url).with_oauth(oauth_token).send().await?;
+        let response = get_authed(oauth_token, &url).await?;
 
         if response.status() == rquest::StatusCode::TOO_MANY_REQUESTS {
             return Err(ScApiError::RateLimited);
@@ -491,10 +490,9 @@ where
 
 /// Fetches a single track by ID (fallback for tracks not in batch response).
 async fn fetch_track_by_id(id: u64, cid: &str, oauth_token: Option<&str>) -> Option<TrackInfo> {
-    let client = &*crate::services::http::HTTP_CLIENT;
     let url = format!("{}/tracks/{}?client_id={}", API_V2_BASE, id, cid);
 
-    match client.get(&url).with_oauth(oauth_token).send().await {
+    match get_authed(oauth_token, &url).await {
         Ok(response) if response.status().is_success() => response.json::<RawTrackInfo>().await.ok().map(TrackInfo::from),
         _ => None,
     }
@@ -651,7 +649,7 @@ where
 
     log::info!("[soundcloud] Fetching playlist by ID: {}", id);
 
-    let response = crate::services::http::HTTP_CLIENT.get(&url).with_oauth(oauth_token).send().await?;
+    let response = get_authed(oauth_token, &url).await?;
 
     validate_api_response(response.status())?;
 

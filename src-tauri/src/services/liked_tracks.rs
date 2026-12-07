@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use serde::Deserialize;
 
 use crate::models::error::ScApiError;
-use crate::services::http::{validate_api_response, RequestBuilderExt, API_V2_BASE, HTTP_CLIENT, SC_APP_VERSION};
+use crate::services::http::{get_authed, validate_api_response, API_V2_BASE, SC_APP_VERSION};
 use crate::services::playlist::{compute_preview_only, TrackInfo};
 use crate::services::stream::MediaInfo;
 
@@ -112,7 +112,7 @@ async fn fetch_liked_tracks_page(oauth_token: &str, client_id: &str, user_id: u6
         ),
     };
 
-    let response = HTTP_CLIENT.get(&url).with_oauth(Some(oauth_token)).send().await?;
+    let response = get_authed(Some(oauth_token), &url).await?;
 
     validate_api_response(response.status())?;
 

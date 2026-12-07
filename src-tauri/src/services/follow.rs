@@ -1,7 +1,7 @@
 use rquest::Url;
 
 use crate::models::error::FollowError;
-use crate::services::http::{check_api_success, try_none, RequestBuilderExt, API_V2_BASE, CHROME_USER_AGENT, HTTP_CLIENT, SC_APP_VERSION};
+use crate::services::http::{check_api_success, send_authed, try_none, RequestBuilderExt, API_V2_BASE, CHROME_USER_AGENT, HTTP_CLIENT, SC_APP_VERSION};
 use crate::services::webview_send::WebviewRequest;
 
 /// Extracted from SoundCloud's JS bundle — may need periodic updating (like SC_APP_VERSION).
@@ -55,7 +55,8 @@ pub async fn follow_user(
 ) -> (Option<String>, Result<(), FollowError>) {
     log::info!("[follow] Following user {}", target_user_id);
     let url = try_none!(signed_follow_url(current_user_id, target_user_id, client_id));
-    let response = try_none!(HTTP_CLIENT.post(url).with_oauth(Some(oauth_token)).with_datadome(datadome).header("Content-Length", "0").send().await);
+    let response =
+        try_none!(send_authed(Some(oauth_token), |t| HTTP_CLIENT.post(url.as_str()).with_oauth(t).with_datadome(datadome).header("Content-Length", "0")).await);
     check_api_success(response, target_user_id, "followed", "follow", FollowError::ApiError).await
 }
 
@@ -64,7 +65,7 @@ pub async fn unfollow_user(
 ) -> (Option<String>, Result<(), FollowError>) {
     log::info!("[follow] Unfollowing user {}", target_user_id);
     let url = try_none!(signed_follow_url(current_user_id, target_user_id, client_id));
-    let response = try_none!(HTTP_CLIENT.delete(url).with_oauth(Some(oauth_token)).with_datadome(datadome).send().await);
+    let response = try_none!(send_authed(Some(oauth_token), |t| HTTP_CLIENT.delete(url.as_str()).with_oauth(t).with_datadome(datadome)).await);
     check_api_success(response, target_user_id, "unfollowed", "follow", FollowError::ApiError).await
 }
 
@@ -76,7 +77,7 @@ pub async fn check_follow_status(
     let url = Url::parse_with_params(&format!("{}/users/{}/followings/ids", API_V2_BASE, current_user_id), &[("client_id", client_id), ("limit", "5000")])
         .map_err(|e| FollowError::NetworkError(format!("Failed to build URL: {}", e)))?;
 
-    let response = HTTP_CLIENT.get(url).with_oauth(Some(oauth_token)).with_datadome(datadome).send().await?;
+    let response = send_authed(Some(oauth_token), |t| HTTP_CLIENT.get(url.as_str()).with_oauth(t).with_datadome(datadome)).await?;
 
     if !response.status().is_success() {
         let code = response.status().as_u16();

@@ -1,5 +1,6 @@
 #[cfg(test)]
 pub mod auth_choice;
+pub mod auth_recovery;
 pub mod cancellation;
 pub mod client_id;
 pub mod comments;

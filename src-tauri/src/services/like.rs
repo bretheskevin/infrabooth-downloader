@@ -1,7 +1,7 @@
 use rquest::Url;
 
 use crate::models::error::{LikePlaylistError, LikeTrackError};
-use crate::services::http::{check_api_success, try_none, RequestBuilderExt, API_V2_BASE, HTTP_CLIENT, SC_APP_VERSION};
+use crate::services::http::{check_api_success, send_authed, try_none, RequestBuilderExt, API_V2_BASE, HTTP_CLIENT, SC_APP_VERSION};
 use crate::services::webview_send::WebviewRequest;
 
 pub fn track_like_webview_request(current_user_id: u64, track_id: u64, client_id: &str, like: bool) -> Result<WebviewRequest, String> {
@@ -27,7 +27,8 @@ pub async fn like_track(
 ) -> (Option<String>, Result<(), LikeTrackError>) {
     log::info!("[like] Liking track {}", track_id);
     let url = try_none!(track_like_url(current_user_id, track_id, client_id));
-    let response = try_none!(HTTP_CLIENT.put(url).with_oauth(Some(oauth_token)).with_datadome(datadome).header("Content-Length", "0").send().await);
+    let response =
+        try_none!(send_authed(Some(oauth_token), |t| HTTP_CLIENT.put(url.as_str()).with_oauth(t).with_datadome(datadome).header("Content-Length", "0")).await);
     check_api_success(response, track_id, "liked", "like", LikeTrackError::ApiError).await
 }
 
@@ -36,7 +37,7 @@ pub async fn unlike_track(
 ) -> (Option<String>, Result<(), LikeTrackError>) {
     log::info!("[like] Unliking track {}", track_id);
     let url = try_none!(track_like_url(current_user_id, track_id, client_id));
-    let response = try_none!(HTTP_CLIENT.delete(url).with_oauth(Some(oauth_token)).with_datadome(datadome).send().await);
+    let response = try_none!(send_authed(Some(oauth_token), |t| HTTP_CLIENT.delete(url.as_str()).with_oauth(t).with_datadome(datadome)).await);
     check_api_success(response, track_id, "unliked", "like", LikeTrackError::ApiError).await
 }
 
@@ -53,7 +54,8 @@ pub async fn like_playlist(
 ) -> (Option<String>, Result<(), LikePlaylistError>) {
     log::info!("[like] Liking playlist {}", playlist_id);
     let url = try_none!(playlist_like_url(current_user_id, playlist_id, client_id));
-    let response = try_none!(HTTP_CLIENT.put(url).with_oauth(Some(oauth_token)).with_datadome(datadome).header("Content-Length", "0").send().await);
+    let response =
+        try_none!(send_authed(Some(oauth_token), |t| HTTP_CLIENT.put(url.as_str()).with_oauth(t).with_datadome(datadome).header("Content-Length", "0")).await);
     check_api_success(response, playlist_id, "liked", "like", LikePlaylistError::ApiError).await
 }
 
@@ -62,6 +64,6 @@ pub async fn unlike_playlist(
 ) -> (Option<String>, Result<(), LikePlaylistError>) {
     log::info!("[like] Unliking playlist {}", playlist_id);
     let url = try_none!(playlist_like_url(current_user_id, playlist_id, client_id));
-    let response = try_none!(HTTP_CLIENT.delete(url).with_oauth(Some(oauth_token)).with_datadome(datadome).send().await);
+    let response = try_none!(send_authed(Some(oauth_token), |t| HTTP_CLIENT.delete(url.as_str()).with_oauth(t).with_datadome(datadome)).await);
     check_api_success(response, playlist_id, "unliked", "like", LikePlaylistError::ApiError).await
 }

@@ -2,7 +2,7 @@ use rquest::{Client, Url};
 use serde::Deserialize;
 
 use crate::models::error::DownloadError;
-use crate::services::http::{validate_sc_response, RequestBuilderExt, API_V2_BASE};
+use crate::services::http::{send_authed, validate_sc_response, RequestBuilderExt, API_V2_BASE};
 use crate::services::playlist::{RawTrackInfo, TrackInfo};
 
 #[derive(Debug, Deserialize)]
@@ -19,7 +19,7 @@ pub async fn fetch_related_tracks(
     )
     .map_err(|e| DownloadError::StreamResolutionFailed(e.to_string()))?;
 
-    let response = client.get(url).with_oauth(oauth_token).send().await.map_err(|e| DownloadError::NetworkError(e.to_string()))?;
+    let response = send_authed(oauth_token, |t| client.get(url.as_str()).with_oauth(t)).await.map_err(|e| DownloadError::NetworkError(e.to_string()))?;
 
     let response = validate_sc_response(response, None).await?;
 

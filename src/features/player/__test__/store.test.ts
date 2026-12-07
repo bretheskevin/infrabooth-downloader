@@ -78,6 +78,11 @@ function extractCallbacks(): Partial<AudioEngineCallbacks> {
   return calls[calls.length - 1]![0] as Partial<AudioEngineCallbacks>;
 }
 
+function resetUrlCacheMocks() {
+  vi.mocked(getCachedUrl).mockReturnValue(null);
+  vi.mocked(resolveWithCache).mockResolvedValue('https://example.com/stream.m3u8');
+}
+
 describe('playerStore', () => {
   beforeEach(() => {
     usePlayerStore.setState({
@@ -145,10 +150,9 @@ describe('playerStore', () => {
     };
 
     afterEach(() => {
-      vi.mocked(getCachedUrl).mockReturnValue(null);
+      resetUrlCacheMocks();
       vi.mocked(audioEngine.isFullyBuffered).mockReturnValue(false);
       vi.mocked(audioEngine.getPosition).mockReturnValue({ positionMs: 0, durationMs: 0 });
-      vi.mocked(resolveWithCache).mockResolvedValue('https://example.com/stream.m3u8');
     });
 
     it('plays directly when the cached URL is still valid', async () => {
@@ -1117,6 +1121,103 @@ describe('playerStore', () => {
       const cbs = extractCallbacks();
       cbs.onProgress!(2500, 3000);
       expect(usePlayerStore.getState().crossfadePending).toBe(false);
+    });
+
+    describe('pre-crossfade resolve', () => {
+      const flush = () => new Promise((r) => setTimeout(r, 0));
+
+      afterEach(resetUrlCacheMocks);
+
+      const seedPlaying = (cursor = 0) => {
+        const queue = makeQueue(3);
+        usePlayerStore.setState({
+          queue,
+          cursor,
+          currentTrack: queue[cursor],
+          state: 'playing',
+          durationMs: 180000,
+          crossfadePending: false,
+        });
+      };
+
+      it('should pre-resolve a failing next track only once across ticks', async () => {
+        seedPlaying(0);
+        vi.mocked(resolveWithCache).mockRejectedValue(new Error('HTTP 401'));
+        const cbs = extractCallbacks();
+
+        for (const pos of [171000, 171250, 171500, 172000]) {
+          cbs.onProgress!(pos, 180000);
+          await flush();
+        }
+
+        expect(resolveWithCache).toHaveBeenCalledTimes(1);
+        expect(resolveWithCache).toHaveBeenCalledWith(2, expect.any(String));
+      });
+
+      it('should pre-resolve again once the next track changes', async () => {
+        seedPlaying(0);
+        vi.mocked(resolveWithCache).mockRejectedValue(new Error('HTTP 401'));
+        const cbs = extractCallbacks();
+
+        cbs.onProgress!(171000, 180000);
+        await flush();
+        cbs.onProgress!(171250, 180000);
+        await flush();
+
+        usePlayerStore.setState({ cursor: 1, currentTrack: usePlayerStore.getState().queue[1] });
+        cbs.onProgress!(171000, 180000);
+        await flush();
+        cbs.onProgress!(171250, 180000);
+        await flush();
+
+        expect(resolveWithCache).toHaveBeenCalledTimes(2);
+        expect(resolveWithCache).toHaveBeenNthCalledWith(1, 2, expect.any(String));
+        expect(resolveWithCache).toHaveBeenNthCalledWith(2, 3, expect.any(String));
+      });
+
+      it('should pre-resolve the same next track again after its crossfade window', async () => {
+        seedPlaying(0);
+        vi.mocked(resolveWithCache).mockRejectedValue(new Error('HTTP 401'));
+        const cbs = extractCallbacks();
+
+        cbs.onProgress!(171000, 180000);
+        await flush();
+        cbs.onProgress!(176000, 180000);
+        await flush();
+
+        seedPlaying(0);
+        cbs.onProgress!(171000, 180000);
+        await flush();
+
+        expect(resolveWithCache).toHaveBeenCalledTimes(3);
+        expect(resolveWithCache).toHaveBeenNthCalledWith(3, 2, expect.any(String));
+      });
+
+      it('should pre-resolve the same next track again after seeking back out of the window', async () => {
+        seedPlaying(0);
+        vi.mocked(resolveWithCache).mockRejectedValue(new Error('HTTP 401'));
+        const cbs = extractCallbacks();
+
+        cbs.onProgress!(171000, 180000);
+        await flush();
+        cbs.onProgress!(60000, 180000);
+        cbs.onProgress!(171000, 180000);
+        await flush();
+
+        expect(resolveWithCache).toHaveBeenCalledTimes(2);
+        expect(resolveWithCache).toHaveBeenNthCalledWith(2, 2, expect.any(String));
+      });
+
+      it('should not pre-resolve when the next track URL is already cached', async () => {
+        seedPlaying(0);
+        vi.mocked(getCachedUrl).mockReturnValue('https://example.com/cached.m3u8');
+        const cbs = extractCallbacks();
+
+        cbs.onProgress!(171000, 180000);
+        await flush();
+
+        expect(resolveWithCache).not.toHaveBeenCalled();
+      });
     });
 
     it('play() should cancel crossfade if in progress', async () => {

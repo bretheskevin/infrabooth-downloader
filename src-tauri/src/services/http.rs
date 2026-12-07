@@ -117,6 +117,53 @@ impl std::fmt::Display for ApiResponseError {
 
 impl std::error::Error for ApiResponseError {}
 
+async fn retry_once_on_401<R, E, S, SFut, Rec, RecFut>(token: Option<&str>, is_unauthorized: impl Fn(&R) -> bool, send: S, recover: Rec) -> Result<R, E>
+where
+    S: Fn(Option<&str>) -> SFut,
+    SFut: std::future::Future<Output = Result<R, E>>,
+    Rec: FnOnce(String) -> RecFut,
+    RecFut: std::future::Future<Output = Option<String>>,
+{
+    let response = send(token).await?;
+    let Some(stale) = token else {
+        return Ok(response);
+    };
+    if !is_unauthorized(&response) {
+        return Ok(response);
+    }
+
+    match recover(stale.to_string()).await {
+        Some(new_token) => {
+            log::info!("[http] Retrying request once after auth recovery (token changed: {})", new_token != stale);
+            send(Some(&new_token)).await
+        }
+        None => {
+            log::info!("[http] Auth recovery yielded no token, returning original 401");
+            Ok(response)
+        }
+    }
+}
+
+/// Send an authenticated request, transparently recovering from a rotated
+/// browser `oauth_token` on 401. `build` must attach the given token via
+/// `.with_oauth(t)` along with every other builder call.
+pub async fn send_authed<F>(token: Option<&str>, build: F) -> Result<rquest::Response, rquest::Error>
+where
+    F: Fn(Option<&str>) -> rquest::RequestBuilder,
+{
+    retry_once_on_401(
+        token,
+        |response: &rquest::Response| response.status() == rquest::StatusCode::UNAUTHORIZED,
+        |t| build(t).send(),
+        |stale| async move { super::auth_recovery::recover_after_401(&stale).await },
+    )
+    .await
+}
+
+pub async fn get_authed(token: Option<&str>, url: &str) -> Result<rquest::Response, rquest::Error> {
+    send_authed(token, |t| HTTP_CLIENT.get(url).with_oauth(t)).await
+}
+
 pub fn validate_api_response(status: rquest::StatusCode) -> Result<(), ApiResponseError> {
     use rquest::StatusCode;
     match status {
@@ -164,7 +211,7 @@ pub fn is_trusted_domain(raw_url: &str) -> bool {
 pub async fn resolve_sc_url<T: serde::de::DeserializeOwned>(url: &str, client_id: &str, oauth_token: Option<&str>) -> Result<T, ApiResponseError> {
     let resolve_url = format!("{}/resolve?url={}&client_id={}", API_V2_BASE, urlencoding::encode(url), client_id,);
 
-    let response = HTTP_CLIENT.get(&resolve_url).with_oauth(oauth_token).send().await.map_err(|e| ApiResponseError::FetchFailed(e.to_string()))?;
+    let response = get_authed(oauth_token, &resolve_url).await.map_err(|e| ApiResponseError::FetchFailed(e.to_string()))?;
 
     let status = response.status();
     if status != rquest::StatusCode::FOUND {
@@ -186,8 +233,7 @@ pub async fn resolve_sc_url<T: serde::de::DeserializeOwned>(url: &str, client_id
 
             log::info!("[http] Following resolve redirect to: {}", location);
 
-            let redirect_response =
-                HTTP_CLIENT.get(&location).with_oauth(oauth_token).send().await.map_err(|e| ApiResponseError::FetchFailed(e.to_string()))?;
+            let redirect_response = get_authed(oauth_token, &location).await.map_err(|e| ApiResponseError::FetchFailed(e.to_string()))?;
 
             validate_api_response(redirect_response.status())?;
 
@@ -245,7 +291,9 @@ where
     while let Some(url) = next_url.take() {
         log::info!("[{}] Fetching page {}", label, (all_items.len() / page_size) + 1);
 
-        let response = HTTP_CLIENT.get(&url).with_oauth(token).with_datadome(datadome).send().await.map_err(|e| format!("Failed to fetch {}: {}", label, e))?;
+        let response = send_authed(token, |t| HTTP_CLIENT.get(&url).with_oauth(t).with_datadome(datadome))
+            .await
+            .map_err(|e| format!("Failed to fetch {}: {}", label, e))?;
 
         match validate_api_response(response.status()) {
             Err(ApiResponseError::AuthRequired) if !all_items.is_empty() => {
@@ -428,5 +476,79 @@ mod tests {
     #[test]
     fn test_invalid_url() {
         assert!(!is_trusted_domain("not-a-url"));
+    }
+
+    mod retry_once_on_401 {
+        use super::super::retry_once_on_401;
+        use std::cell::RefCell;
+
+        struct Harness {
+            statuses: RefCell<Vec<u16>>,
+            sent_tokens: RefCell<Vec<Option<String>>>,
+            recover_calls: RefCell<Vec<String>>,
+        }
+
+        impl Harness {
+            fn new(statuses: &[u16]) -> Self {
+                Self { statuses: RefCell::new(statuses.to_vec()), sent_tokens: RefCell::new(Vec::new()), recover_calls: RefCell::new(Vec::new()) }
+            }
+
+            async fn run(&self, token: Option<&str>, recovered: Option<&str>) -> Result<u16, ()> {
+                retry_once_on_401(
+                    token,
+                    |status: &u16| *status == 401,
+                    |t| {
+                        self.sent_tokens.borrow_mut().push(t.map(str::to_string));
+                        let status = self.statuses.borrow_mut().remove(0);
+                        std::future::ready(Ok::<u16, ()>(status))
+                    },
+                    |stale| {
+                        self.recover_calls.borrow_mut().push(stale);
+                        std::future::ready(recovered.map(str::to_string))
+                    },
+                )
+                .await
+            }
+        }
+
+        #[tokio::test]
+        async fn success_does_not_recover() {
+            let h = Harness::new(&[200]);
+            assert_eq!(h.run(Some("old"), Some("new")).await, Ok(200));
+            assert_eq!(h.sent_tokens.borrow().len(), 1);
+            assert!(h.recover_calls.borrow().is_empty());
+        }
+
+        #[tokio::test]
+        async fn unauthorized_with_recovered_token_retries_with_it() {
+            let h = Harness::new(&[401, 200]);
+            assert_eq!(h.run(Some("old"), Some("new")).await, Ok(200));
+            assert_eq!(*h.sent_tokens.borrow(), vec![Some("old".to_string()), Some("new".to_string())]);
+            assert_eq!(*h.recover_calls.borrow(), vec!["old".to_string()]);
+        }
+
+        #[tokio::test]
+        async fn unauthorized_without_recovery_returns_original() {
+            let h = Harness::new(&[401]);
+            assert_eq!(h.run(Some("old"), None).await, Ok(401));
+            assert_eq!(h.sent_tokens.borrow().len(), 1);
+            assert_eq!(h.recover_calls.borrow().len(), 1);
+        }
+
+        #[tokio::test]
+        async fn unauthorized_without_token_never_recovers() {
+            let h = Harness::new(&[401]);
+            assert_eq!(h.run(None, Some("new")).await, Ok(401));
+            assert_eq!(h.sent_tokens.borrow().len(), 1);
+            assert!(h.recover_calls.borrow().is_empty());
+        }
+
+        #[tokio::test]
+        async fn unauthorized_after_retry_stops_at_two_sends() {
+            let h = Harness::new(&[401, 401, 200]);
+            assert_eq!(h.run(Some("old"), Some("new")).await, Ok(401));
+            assert_eq!(h.sent_tokens.borrow().len(), 2);
+            assert_eq!(h.recover_calls.borrow().len(), 1);
+        }
     }
 }

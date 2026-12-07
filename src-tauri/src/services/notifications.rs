@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::models::error::ScApiError;
-use crate::services::http::{validate_api_response, RequestBuilderExt, API_V2_BASE, HTTP_CLIENT};
+use crate::services::http::{get_authed, validate_api_response, API_V2_BASE};
 use crate::services::playlist::{RawTrackInfo, RawUserInfo, TrackInfo, UserInfo};
 
 // ---------------------------------------------------------------------------
@@ -354,7 +354,7 @@ pub async fn fetch_activities_page(oauth_token: &str, client_id: &str, cursor: O
         None => format!("{}/activities?limit={}&client_id={}&linked_partitioning=1", API_V2_BASE, limit, client_id,),
     };
 
-    let response = HTTP_CLIENT.get(&url).with_oauth(Some(oauth_token)).send().await?;
+    let response = get_authed(Some(oauth_token), &url).await?;
     validate_api_response(response.status())?;
 
     let raw: RawActivitiesPage = response.json().await.map_err(|_| ScApiError::InvalidResponse)?;

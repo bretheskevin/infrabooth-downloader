@@ -2,6 +2,7 @@ import type { StateCreator } from 'zustand';
 import { toast } from 'sonner';
 import i18n from '@/lib/i18n';
 import { logger } from '@/lib/logger';
+import { getErrorString } from '@/lib/utils';
 import { useSettingsStore } from '@/features/settings/store';
 import { audioEngine } from '../audio-engine';
 import { fetchStationTracks, fetchStationTracksWithRetry } from '../utils/autoplay';
@@ -16,6 +17,7 @@ const MAX_URL_REFRESH_PER_TRACK = 2;
 
 let loadGeneration = 0;
 let crossfadeGeneration = 0;
+let crossfadePrefetchTrackId: number | null = null;
 let consecutiveFailures = 0;
 let lastPreloadRefresh = 0;
 let urlRefreshTrackId: number | null = null;
@@ -234,6 +236,16 @@ async function triggerCrossfade(set: SetFn, get: GetFn, nextTrack: PlaybackItem,
   }
 }
 
+function prefetchCrossfadeTrack(nextTrack: PlaybackItem) {
+  const { trackId, trackUrl } = nextTrack;
+  if (crossfadePrefetchTrackId === trackId || getCachedUrl(trackId)) return;
+
+  crossfadePrefetchTrackId = trackId;
+  void resolveWithCache(trackId, trackUrl).catch((e: unknown) => {
+    void logger.warn(`[player] Crossfade pre-resolve failed for track ${trackId}: ${getErrorString(e)}`);
+  });
+}
+
 function maybeTriggerCrossfade(set: SetFn, get: GetFn, positionMs: number, durationMs: number) {
   const { crossfadeEnabled, crossfadeDuration } = useSettingsStore.getState();
   if (!crossfadeEnabled) return;
@@ -248,15 +260,17 @@ function maybeTriggerCrossfade(set: SetFn, get: GetFn, positionMs: number, durat
   const nextTrack = queue[cursor + 1];
   if (!nextTrack) return;
 
-  if (remainingMs > thresholdMs && remainingMs <= thresholdMs * 2) {
-    if (!getCachedUrl(nextTrack.trackId)) {
-      void resolveWithCache(nextTrack.trackId, nextTrack.trackUrl).catch(() => {});
-    }
+  if (remainingMs > thresholdMs * 2) {
+    crossfadePrefetchTrackId = null;
     return;
   }
 
-  if (remainingMs > thresholdMs) return;
+  if (remainingMs > thresholdMs) {
+    prefetchCrossfadeTrack(nextTrack);
+    return;
+  }
 
+  crossfadePrefetchTrackId = null;
   set({ crossfadePending: true, crossfadingTrackId: nextTrack.trackId });
   void triggerCrossfade(set, get, nextTrack, thresholdMs, ++crossfadeGeneration);
 }
@@ -559,4 +573,5 @@ export { shuffleQueueWithCurrent, splitStationTracks, trackIdSet, loadAndPlay };
 export const incrementLoadGeneration = () => ++loadGeneration;
 export const resetCrossfadeGeneration = () => {
   crossfadeGeneration = 0;
+  crossfadePrefetchTrackId = null;
 };
