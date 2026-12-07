@@ -6,7 +6,7 @@ use serde_json::Value;
 use specta::Type;
 
 use crate::models::error::ScApiError;
-use crate::services::http::{validate_api_response, RequestBuilderExt, API_V2_BASE, HTTP_CLIENT};
+use crate::services::http::{get_authed, validate_api_response, API_V2_BASE};
 use crate::services::playlist::{self, TrackInfo};
 
 #[derive(Debug, Deserialize)]
@@ -72,7 +72,7 @@ impl SelectionCache {
 pub async fn fetch_selections(oauth_token: &str, client_id: &str) -> Result<Vec<Selection>, ScApiError> {
     let url = format!("{}/mixed-selections?client_id={}&limit=50&linked_partitioning=1", API_V2_BASE, client_id);
 
-    let response = HTTP_CLIENT.get(&url).with_oauth(Some(oauth_token)).send().await?;
+    let response = get_authed(Some(oauth_token), &url).await?;
 
     validate_api_response(response.status())?;
     let body: MixedSelectionsResponse = response.json().await?;

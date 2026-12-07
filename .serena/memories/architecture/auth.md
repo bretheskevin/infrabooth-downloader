@@ -38,6 +38,9 @@
 - useAuthCheck — `handleCheck(): Promise<boolean>`; centralizes the trigger so every caller (SignInButton, Sidebar) opens ConnectionHelpDialog on a false result and closes it on success
 - useAuthStateListener — listens to AUTH_STATE_CHANGED / AUTH_REAUTH_NEEDED events
 
+## Token Rotation
+- On a 401 the HTTP layer rescans the browser cookie and retries once — see `mem:auth/oauth_401_recovery`.
+
 ## Auth in Commands
 - `require_user_id(state)` → extracts user_id from AuthState
 - `require_auth_and_cid(state)` → extracts oauth_token + client_id

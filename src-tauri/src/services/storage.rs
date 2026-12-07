@@ -1,4 +1,5 @@
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
+use std::time::{Duration, Instant};
 use tokio::sync::Mutex as AsyncMutex;
 
 /// Cached auth state, held in Tauri managed state.
@@ -26,11 +27,12 @@ pub struct AuthState {
     /// Datadome cookie stored independently of auth — needed for all API calls.
     datadome: Mutex<Option<String>>,
     refresh_guard: AsyncMutex<()>,
+    last_recovery_attempt: Mutex<Option<(String, Instant)>>,
 }
 
 impl Default for AuthState {
     fn default() -> Self {
-        Self { cached: Mutex::new(None), datadome: Mutex::new(None), refresh_guard: AsyncMutex::new(()) }
+        Self { cached: Mutex::new(None), datadome: Mutex::new(None), refresh_guard: AsyncMutex::new(()), last_recovery_attempt: Mutex::new(None) }
     }
 }
 
@@ -73,6 +75,18 @@ impl AuthState {
 
     pub fn get_profile_key(&self) -> Option<String> {
         self.cached.lock().expect("AuthState lock poisoned").as_ref().and_then(|a| a.profile_key.clone())
+    }
+
+    pub fn mark_recovery_attempted(&self, token: &str) {
+        *self.last_recovery_attempt.lock().unwrap_or_else(PoisonError::into_inner) = Some((token.to_string(), Instant::now()));
+    }
+
+    pub fn recovery_attempted_within(&self, token: &str, window: Duration) -> bool {
+        self.last_recovery_attempt
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_ref()
+            .is_some_and(|(attempted, at)| attempted == token && at.elapsed() < window)
     }
 }
 
@@ -117,6 +131,33 @@ mod tests {
         assert!(!debug.contains("secret_token"));
         assert!(debug.contains("[redacted]"));
         assert!(debug.contains("Firefox:default"));
+    }
+
+    #[test]
+    fn test_recovery_attempted_within_true_right_after_mark() {
+        let state = AuthState::default();
+        state.mark_recovery_attempted("t");
+        assert!(state.recovery_attempted_within("t", Duration::from_secs(60)));
+    }
+
+    #[test]
+    fn test_recovery_attempted_within_false_for_other_token() {
+        let state = AuthState::default();
+        state.mark_recovery_attempted("t");
+        assert!(!state.recovery_attempted_within("other", Duration::from_secs(60)));
+    }
+
+    #[test]
+    fn test_recovery_attempted_within_false_for_zero_window() {
+        let state = AuthState::default();
+        state.mark_recovery_attempted("t");
+        assert!(!state.recovery_attempted_within("t", Duration::ZERO));
+    }
+
+    #[test]
+    fn test_recovery_attempted_within_false_when_never_attempted() {
+        let state = AuthState::default();
+        assert!(!state.recovery_attempted_within("t", Duration::from_secs(60)));
     }
 
     #[test]

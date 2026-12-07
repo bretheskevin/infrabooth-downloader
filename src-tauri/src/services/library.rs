@@ -5,7 +5,7 @@ use std::sync::Mutex;
 
 use crate::models::error::ScApiError;
 use crate::models::PlaylistTracksResponse;
-use crate::services::http::{validate_api_response, RequestBuilderExt, API_V2_BASE, HTTP_CLIENT};
+use crate::services::http::{get_authed, validate_api_response, API_V2_BASE};
 use crate::services::playlist::build_playlist_url;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -218,7 +218,7 @@ async fn fetch_library_page(oauth_token: &str, client_id: &str, cursor: Option<S
         None => format!("{}/me/library/all?client_id={}&limit=50&linked_partitioning=1", API_V2_BASE, client_id),
     };
 
-    let response = HTTP_CLIENT.get(&url).with_oauth(Some(oauth_token)).send().await?;
+    let response = get_authed(Some(oauth_token), &url).await?;
 
     validate_api_response(response.status())?;
 
@@ -278,7 +278,7 @@ pub async fn fetch_owned_playlists_for_track(
             async move {
                 let url = build_playlist_url(pid, &cid, secret.as_deref());
 
-                match HTTP_CLIENT.get(&url).with_oauth(Some(&oauth)).send().await {
+                match get_authed(Some(&oauth), &url).await {
                     Ok(resp) if resp.status().is_success() => match resp.json::<PlaylistTracksResponse>().await {
                         Ok(data) => {
                             let track_set: HashSet<u64> = data.tracks.iter().map(|t| t.id).collect();
@@ -328,7 +328,7 @@ pub async fn resolve_playlist_artwork(
 ) -> Result<Option<String>, ScApiError> {
     let url = build_playlist_url(playlist_id, client_id, secret_token.as_deref());
 
-    let response = HTTP_CLIENT.get(&url).with_oauth(Some(oauth_token)).send().await?;
+    let response = get_authed(Some(oauth_token), &url).await?;
 
     validate_api_response(response.status())?;
 

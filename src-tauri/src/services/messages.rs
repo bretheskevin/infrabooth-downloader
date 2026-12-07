@@ -7,7 +7,8 @@ use specta::Type;
 
 use crate::models::error::ScApiError;
 use crate::services::http::{
-    extract_datadome_from_response, sanitize_error_body, try_none, validate_api_response, RequestBuilderExt, ANTIBOT_BLOCKED, API_V2_BASE, HTTP_CLIENT,
+    extract_datadome_from_response, get_authed, sanitize_error_body, send_authed, try_none, validate_api_response, RequestBuilderExt, ANTIBOT_BLOCKED,
+    API_V2_BASE, HTTP_CLIENT,
 };
 use crate::services::webview_send::WebviewRequest;
 
@@ -385,7 +386,7 @@ pub async fn fetch_conversations_page(
         client_id,
     );
 
-    let response = HTTP_CLIENT.get(&url).with_oauth(Some(oauth_token)).send().await?;
+    let response = get_authed(Some(oauth_token), &url).await?;
     validate_api_response(response.status())?;
 
     let body = response.text().await?;
@@ -412,7 +413,7 @@ pub async fn fetch_conversation_messages(
         client_id,
     );
 
-    let response = try_none!(HTTP_CLIENT.get(&url).with_oauth(Some(oauth_token)).with_datadome(datadome).send().await);
+    let response = try_none!(send_authed(Some(oauth_token), |t| HTTP_CLIENT.get(&url).with_oauth(t).with_datadome(datadome)).await);
 
     let new_datadome = extract_datadome_from_response(&response);
     let status = response.status();
@@ -444,14 +445,13 @@ pub async fn mark_conversation_read(
     log::debug!("[messages] Marking conversation with user {} as read", other_user_id);
 
     let response = try_none!(
-        HTTP_CLIENT
+        send_authed(Some(oauth_token), |t| HTTP_CLIENT
             .put(&url)
-            .with_oauth(Some(oauth_token))
+            .with_oauth(t)
             .with_datadome(datadome)
             .header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
-            .body("read=true")
-            .send()
-            .await
+            .body("read=true"))
+        .await
     );
 
     let new_datadome = extract_datadome_from_response(&response);
@@ -489,14 +489,13 @@ pub async fn send_message(
     let url = conversation_url(client_id, user_id, other_user_id);
 
     let response = try_none!(
-        HTTP_CLIENT
+        send_authed(Some(oauth_token), |t| HTTP_CLIENT
             .post(&url)
-            .with_oauth(Some(oauth_token))
+            .with_oauth(t)
             .with_datadome(datadome)
             .header("Content-Type", "application/json")
-            .body(message_payload(content))
-            .send()
-            .await
+            .body(message_payload(content)))
+        .await
     );
 
     let new_datadome = extract_datadome_from_response(&response);

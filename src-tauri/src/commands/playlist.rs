@@ -3,7 +3,7 @@ use specta::Type;
 
 use crate::models::url::ValidationResult;
 use crate::models::PlaylistTracksResponse;
-use crate::services::http::{extract_datadome_from_response, sanitize_error_body, RequestBuilderExt, API_V2_BASE};
+use crate::services::http::{extract_datadome_from_response, get_authed, sanitize_error_body, send_authed, RequestBuilderExt, API_V2_BASE};
 use crate::services::library::LibraryCache;
 use crate::services::playlist::build_playlist_url;
 use crate::services::playlist::{fetch_playlist_info, fetch_track_info, PlaylistInfo, TrackInfo};
@@ -80,19 +80,22 @@ async fn send_playlist_write(
     let body_str = body.as_ref().map(|v| v.to_string());
 
     let client = &*crate::services::http::HTTP_CLIENT;
-    let mut request = match method {
-        HttpMethod::Post => client.post(&url),
-        HttpMethod::Put => client.put(&url),
-        HttpMethod::Delete => client.delete(&url),
-    }
-    .with_oauth(Some(token))
-    .with_datadome(datadome.as_deref());
+    let build = |t: Option<&str>| {
+        let request = match method {
+            HttpMethod::Post => client.post(&url),
+            HttpMethod::Put => client.put(&url),
+            HttpMethod::Delete => client.delete(&url),
+        }
+        .with_oauth(t)
+        .with_datadome(datadome.as_deref());
 
-    if let Some(ref bs) = body_str {
-        request = request.header("Content-Type", "application/json").body(bs.clone());
-    }
+        match body_str {
+            Some(ref bs) => request.header("Content-Type", "application/json").body(bs.clone()),
+            None => request,
+        }
+    };
 
-    let response = request.send().await.map_err(|e| format!("Failed to {}: {}", operation, e))?;
+    let response = send_authed(Some(token), build).await.map_err(|e| format!("Failed to {}: {}", operation, e))?;
 
     state.update_datadome(extract_datadome_from_response(&response));
 
@@ -123,10 +126,9 @@ where
 {
     let (token, client_id) = super::require_auth_and_cid(app).await?;
 
-    let client = &*crate::services::http::HTTP_CLIENT;
     let url = build_playlist_url(playlist_id, &client_id, None);
 
-    let response = client.get(&url).with_oauth(Some(&token)).send().await.map_err(|e| format!("Failed to fetch playlist: {}", e))?;
+    let response = get_authed(Some(&token), &url).await.map_err(|e| format!("Failed to fetch playlist: {}", e))?;
 
     if !response.status().is_success() {
         return Err(format!("Failed to fetch playlist: HTTP {}", response.status()));

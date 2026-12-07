@@ -3,8 +3,8 @@ use specta::Type;
 
 use crate::models::error::ScApiError;
 use crate::services::http::{
-    extract_datadome_from_response, sanitize_error_body, try_none, validate_api_response, RequestBuilderExt, ANTIBOT_BLOCKED, API_V2_BASE, HTTP_CLIENT,
-    SC_APP_VERSION,
+    extract_datadome_from_response, get_authed, sanitize_error_body, send_authed, try_none, validate_api_response, RequestBuilderExt, ANTIBOT_BLOCKED,
+    API_V2_BASE, HTTP_CLIENT, SC_APP_VERSION,
 };
 use crate::services::notifications::ActorInfo;
 use crate::services::webview_send::WebviewRequest;
@@ -89,7 +89,7 @@ pub async fn fetch_track_comments(oauth_token: Option<&str>, client_id: &str, tr
         API_V2_BASE, track_id, client_id, limit, offset
     );
 
-    let response = HTTP_CLIENT.get(&url).with_oauth(oauth_token).send().await?;
+    let response = get_authed(oauth_token, &url).await?;
     validate_api_response(response.status())?;
 
     let raw: RawCommentsPage = response.json().await.map_err(|_| ScApiError::InvalidResponse)?;
@@ -171,14 +171,13 @@ pub async fn post_comment(
     let encoded_body = encode_comment_form(body, timestamp, reply_to_permalink);
 
     let response = try_none!(
-        HTTP_CLIENT
+        send_authed(Some(oauth_token), |t| HTTP_CLIENT
             .post(&url)
-            .with_oauth(Some(oauth_token))
+            .with_oauth(t)
             .with_datadome(datadome)
             .header("Content-Type", COMMENT_FORM_CONTENT_TYPE)
-            .body(encoded_body)
-            .send()
-            .await
+            .body(encoded_body.clone()))
+        .await
     );
 
     let new_datadome = extract_datadome_from_response(&response);
@@ -197,7 +196,7 @@ pub async fn post_comment(
 pub async fn delete_comment(oauth_token: &str, client_id: &str, track_id: u64, comment_id: u64) -> Result<(), ScApiError> {
     let url = comment_delete_url(comment_id, client_id);
 
-    let response = HTTP_CLIENT.delete(&url).with_oauth(Some(oauth_token)).send().await?;
+    let response = send_authed(Some(oauth_token), |t| HTTP_CLIENT.delete(&url).with_oauth(t)).await?;
 
     let status = response.status();
 

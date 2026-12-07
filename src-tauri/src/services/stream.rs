@@ -17,7 +17,7 @@ use serde::Deserialize;
 
 use crate::models::error::DownloadError;
 use crate::services::client_id;
-use crate::services::http::{resolve_sc_url, validate_sc_response, ApiResponseError, RequestBuilderExt, API_V2_BASE};
+use crate::services::http::{get_authed, resolve_sc_url, validate_sc_response, ApiResponseError, API_V2_BASE};
 
 // ---------------------------------------------------------------------------
 // Transcodings cache — populated when tracks are fetched for display,
@@ -299,11 +299,10 @@ async fn fetch_track_data_v2(track_url: &str, client_id: &str, oauth_token: Opti
 async fn fetch_track_data_by_id(
     track_id: u64, client_id: &str, oauth_token: Option<&str>, secret_token: Option<&str>,
 ) -> Result<ApiV2TrackData, DownloadError> {
-    let client = &*crate::services::http::HTTP_CLIENT;
     let mut url = format!("{}/tracks/{}?client_id={}", API_V2_BASE, track_id, client_id);
     crate::services::http::append_secret_token(&mut url, secret_token);
 
-    let response = client.get(&url).with_oauth(oauth_token).send().await.map_err(|e| DownloadError::StreamResolutionFailed(format!("Network error: {}", e)))?;
+    let response = get_authed(oauth_token, &url).await.map_err(|e| DownloadError::StreamResolutionFailed(format!("Network error: {}", e)))?;
 
     let response = validate_sc_response(response, None).await?;
 
@@ -328,8 +327,6 @@ async fn fetch_track_data_with_fallback(
 async fn resolve_transcoding_url(
     transcoding: &Transcoding, client_id: &str, oauth_token: Option<&str>, secret_token: Option<&str>,
 ) -> Result<String, DownloadError> {
-    let client = &*crate::services::http::HTTP_CLIENT;
-
     if !crate::services::http::is_trusted_domain(&transcoding.url) {
         return Err(DownloadError::StreamResolutionFailed("Untrusted transcoding domain".to_string()));
     }
@@ -338,7 +335,7 @@ async fn resolve_transcoding_url(
     let mut url = format!("{}{}client_id={}", transcoding.url, separator, client_id);
     crate::services::http::append_secret_token(&mut url, secret_token);
 
-    let response = client.get(&url).with_oauth(oauth_token).send().await.map_err(|e| DownloadError::StreamResolutionFailed(format!("Network error: {}", e)))?;
+    let response = get_authed(oauth_token, &url).await.map_err(|e| DownloadError::StreamResolutionFailed(format!("Network error: {}", e)))?;
 
     fn geo_blocked_403() -> DownloadError {
         DownloadError::GeoBlocked("Stream access forbidden".to_string())

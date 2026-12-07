@@ -2,8 +2,7 @@ use rquest::Url;
 
 use crate::models::artist::{ArtistProfile, ResolvedLink, SortOption};
 use crate::services::http::{
-    build_sc_paginated_url, expand_short_link, fetch_all_pages, resolve_sc_url, validate_api_response, RequestBuilderExt, API_V2_BASE, DEFAULT_PAGE_SIZE,
-    HTTP_CLIENT,
+    build_sc_paginated_url, expand_short_link, fetch_all_pages, get_authed, resolve_sc_url, validate_api_response, API_V2_BASE, DEFAULT_PAGE_SIZE,
 };
 use crate::services::playlist::TrackInfo;
 
@@ -13,7 +12,7 @@ pub async fn fetch_artist_profile(client_id: &str, token: Option<&str>, artist_i
 
     log::info!("[artist] Fetching profile for user {}", artist_id);
 
-    let response = HTTP_CLIENT.get(url).with_oauth(token).send().await.map_err(|e| format!("Failed to fetch artist profile: {}", e))?;
+    let response = get_authed(token, url.as_str()).await.map_err(|e| format!("Failed to fetch artist profile: {}", e))?;
 
     log::debug!("[artist] Profile response status: {}", response.status());
 

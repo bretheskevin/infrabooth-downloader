@@ -4,7 +4,7 @@ use crate::services::library::LibraryCache;
 use crate::services::oauth::verify_token;
 use crate::services::storage::{AuthState, CachedAuth};
 use futures::future::join_all;
-use log::{info, warn};
+use log::{error, info, warn};
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Emitter, Manager};
@@ -45,6 +45,27 @@ pub async fn check_auth(app: AppHandle, profile_key: Option<String>) -> Result<b
     // Hold the refresh guard across the full scan-verify-cache cycle.
     // Other callers wait here until the first one finishes.
     let _guard = state.lock_refresh().await;
+    check_auth_locked(&app, profile_key).await
+}
+
+/// Rescans browser cookies for the cached profile and emits `auth-reauth-needed`
+/// when no valid session comes out of it. Callers must hold `AuthState::lock_refresh()`.
+pub async fn rescan_or_request_reauth_locked(app: &AppHandle) -> Result<bool, String> {
+    let profile_key = app.state::<AuthState>().get_profile_key();
+    info!("[auth] Rescanning browser cookies (profile key present: {})", profile_key.is_some());
+    let result = check_auth_locked(app, profile_key).await;
+    if let Err(e) = &result {
+        error!("[auth] Cookie rescan failed: {}", e);
+    }
+    if !matches!(result, Ok(true)) {
+        warn!("[auth] No valid session after cookie rescan, emitting reauth-needed");
+        let _ = app.emit(events::AUTH_REAUTH_NEEDED, ());
+    }
+    result
+}
+
+async fn check_auth_locked(app: &AppHandle, profile_key: Option<String>) -> Result<bool, String> {
+    let state = app.state::<AuthState>();
 
     let scan = tokio::task::spawn_blocking(enumerate_profile_tokens).await.map_err(|e| e.to_string())?;
 
@@ -158,12 +179,9 @@ pub async fn refresh_auth(app: AppHandle) -> Result<bool, String> {
         info!("Cached token verification failed, falling back to cookie scan");
     }
 
-    let profile_key = app.state::<AuthState>().get_profile_key();
-    let result = check_auth(app.clone(), profile_key).await?;
-    if !result {
-        let _ = app.emit(events::AUTH_REAUTH_NEEDED, ());
-    }
-    Ok(result)
+    let state = app.state::<AuthState>();
+    let _guard = state.lock_refresh().await;
+    rescan_or_request_reauth_locked(&app).await
 }
 
 /// Signs out by clearing cached auth state and emitting signed-out event.

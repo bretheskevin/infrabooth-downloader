@@ -299,6 +299,7 @@ pub fn run() {
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);
+            services::auth_recovery::init(app.handle().clone());
 
             let seen_path = commands::new_tracks::seen_state_path(app.handle());
             app.manage(SeenArtistsState::load(&seen_path));

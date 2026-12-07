@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::models::error::ScApiError;
-use crate::services::http::{build_sc_paginated_url, fetch_all_pages, validate_api_response, RequestBuilderExt, API_V2_BASE, DEFAULT_PAGE_SIZE, HTTP_CLIENT};
+use crate::services::http::{build_sc_paginated_url, fetch_all_pages, get_authed, validate_api_response, API_V2_BASE, DEFAULT_PAGE_SIZE};
 use crate::services::playlist::TrackInfo;
 
 #[derive(Debug, Deserialize)]
@@ -297,7 +297,7 @@ pub(crate) fn is_within_30_days(created_at: &str) -> bool {
 }
 
 pub async fn fetch_followed_artists_page(oauth_token: &str, url: &str) -> Result<FollowingsResponse, ScApiError> {
-    let response = HTTP_CLIENT.get(url).with_oauth(Some(oauth_token)).send().await?;
+    let response = get_authed(Some(oauth_token), url).await?;
 
     validate_api_response(response.status())?;
 
@@ -322,7 +322,7 @@ pub async fn fetch_all_followed_artists(oauth_token: &str, client_id: &str, user
 }
 
 async fn fetch_stream_page(oauth_token: &str, url: &str) -> Result<StreamResponse, ScApiError> {
-    let response = HTTP_CLIENT.get(url).with_oauth(Some(oauth_token)).send().await?;
+    let response = get_authed(Some(oauth_token), url).await?;
 
     validate_api_response(response.status())?;
 
