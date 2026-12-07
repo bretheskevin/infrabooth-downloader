@@ -2,6 +2,7 @@
 .DS_Store
 
 .idea/
+.openidea/
 node_modules/
 
 # Build output
