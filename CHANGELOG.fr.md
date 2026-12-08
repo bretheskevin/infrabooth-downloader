@@ -6,6 +6,16 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 et ce projet adhère au [Versionnage Sémantique](https://semver.org/lang/fr/).
 
 ## [Unreleased]
+## [1.39.2] - 2026-12-08
+
+### Changed
+
+- Nouvelle icône de l'application
+
+### Fixed
+
+- Plus rien ne fonctionnait jusqu'à la déconnexion après le renouvellement de la session SoundCloud
+- Le fondu enchaîné envoyait des requêtes en boucle à SoundCloud quand le morceau suivant échouait
 ## [1.39.1] - 2026-10-16
 
 ### Fixed
