@@ -4,7 +4,6 @@ use crate::services::playlist::TrackInfo;
 use crate::services::related;
 
 #[tauri::command]
-#[specta::specta]
 pub async fn fetch_related_tracks(track_id: i64, limit: u16, app: tauri::AppHandle) -> Result<Vec<TrackInfo>, ErrorResponse> {
     let (token, client_id) = super::require_auth_and_cid(&app).await.map_err(|e| ErrorResponse { code: "AUTH_REQUIRED".to_string(), message: e })?;
 

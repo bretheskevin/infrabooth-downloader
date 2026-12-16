@@ -2,7 +2,7 @@ import { Music } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface ArtworkThumbnailProps {
-  src: string | null;
+  src: string | null | undefined;
   alt: string;
   testIdPrefix: string;
   className?: string;

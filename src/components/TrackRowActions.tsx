@@ -60,7 +60,7 @@ export function TrackMenuItems({ track, onCloseMenu, likeState }: TrackMenuItems
     trackId: track.id,
     title: track.title,
     artist: track.user.username,
-    artworkUrl: track.artwork_url,
+    artworkUrl: track.artwork_url ?? null,
     permalinkUrl: track.permalink_url,
   };
 

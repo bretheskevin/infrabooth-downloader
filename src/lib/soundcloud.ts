@@ -1,6 +1,6 @@
 export type ArtworkSize = 20 | 32 | 47 | 50 | 67 | 200 | 300 | 500;
 
-export function getArtworkUrl(url: string | null, size: ArtworkSize = 67): string | null {
+export function getArtworkUrl(url: string | null | undefined, size: ArtworkSize = 67): string | null {
   if (!url) return null;
   return url.replace('-large', `-t${size}x${size}`);
 }

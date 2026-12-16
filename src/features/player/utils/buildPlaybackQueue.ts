@@ -8,8 +8,8 @@ export function buildPlaybackQueue(tracks: TrackInfo[]): PlaybackItem[] {
     title: track.title,
     artist: track.user.username,
     artistId: track.user.id,
-    artworkUrl: track.artwork_url,
+    artworkUrl: track.artwork_url ?? null,
     durationMs: track.duration,
-    waveformUrl: track.waveform_url,
+    waveformUrl: track.waveform_url ?? null,
   }));
 }

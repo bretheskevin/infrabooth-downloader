@@ -7,7 +7,6 @@ use crate::services::webview_send;
 use super::{require_auth_and_cid, require_user_id};
 
 #[tauri::command]
-#[specta::specta]
 pub async fn follow_user(app: tauri::AppHandle, user_id: u64) -> Result<(), String> {
     let current_user_id = require_user_id(&app)?;
     let state = app.state::<AuthState>();
@@ -21,7 +20,6 @@ pub async fn follow_user(app: tauri::AppHandle, user_id: u64) -> Result<(), Stri
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn unfollow_user(app: tauri::AppHandle, user_id: u64) -> Result<(), String> {
     let current_user_id = require_user_id(&app)?;
     let state = app.state::<AuthState>();
@@ -36,7 +34,6 @@ pub async fn unfollow_user(app: tauri::AppHandle, user_id: u64) -> Result<(), St
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn check_follow_status(app: tauri::AppHandle, user_id: u64) -> Result<bool, String> {
     let current_user_id = require_user_id(&app)?;
     let datadome = app.state::<AuthState>().get_datadome();

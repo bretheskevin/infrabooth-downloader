@@ -6,7 +6,6 @@ use crate::services::config::skip_tls_verify;
 use crate::services::paths::{confine_writable, confine_writable_existing, get_app_data_dir, get_downloads_dir};
 
 #[tauri::command]
-#[specta::specta]
 pub async fn check_write_permission(path: String) -> Result<bool, String> {
     log::info!("[check_write_permission] Received path: {:?}", path);
     let dir_path = confine_writable_existing(Path::new(&path)).map_err(|e| {
@@ -47,19 +46,16 @@ fn try_write_permission(dir_path: &Path) -> Result<bool, String> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn get_default_download_path(app: tauri::AppHandle) -> Result<String, String> {
     get_downloads_dir(&app).map(|p| p.to_string_lossy().to_string())
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn get_app_data_path(app: tauri::AppHandle) -> Result<String, String> {
     get_app_data_dir(&app).map(|p| p.to_string_lossy().to_string())
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn get_log_path(app: tauri::AppHandle) -> Result<String, String> {
     get_app_data_dir(&app).map(|p| p.join("logs").to_string_lossy().to_string())
 }
@@ -128,7 +124,6 @@ fn remove_flag_block(source: &str, key: &str) -> String {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn get_feature_flags(app: tauri::AppHandle) -> Result<String, String> {
     let app_data = get_app_data_dir(&app)?;
     let flags_path = app_data.join("feature-flags.toml");
@@ -179,19 +174,16 @@ pub fn get_feature_flags(app: tauri::AppHandle) -> Result<String, String> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn validate_download_path(path: String) -> Result<bool, String> {
     Ok(confine_writable(Path::new(&path)).map(|resolved| resolved.is_dir()).unwrap_or(false))
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn is_tls_verify_disabled() -> bool {
     skip_tls_verify()
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn enable_tls_verify() -> Result<(), String> {
     crate::services::config::enable_tls_verify()
 }

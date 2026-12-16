@@ -2,13 +2,13 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::mpsc::Sender;
 use std::sync::Arc;
 
-use symphonia::core::audio::{AudioBufferRef, SampleBuffer, SignalSpec};
-use symphonia::core::codecs::{Decoder, DecoderOptions, CODEC_TYPE_NULL};
+use symphonia::core::audio::GenericAudioBufferRef;
+use symphonia::core::codecs::audio::{AudioDecoder, AudioDecoderOptions};
 use symphonia::core::errors::Error as SymphoniaError;
-use symphonia::core::formats::{FormatOptions, FormatReader, SeekMode, SeekTo};
+use symphonia::core::formats::probe::Hint;
+use symphonia::core::formats::{FormatOptions, FormatReader, SeekMode, SeekTo, TrackType};
 use symphonia::core::io::{MediaSource, MediaSourceStream};
 use symphonia::core::meta::MetadataOptions;
-use symphonia::core::probe::Hint;
 use symphonia::core::units::Time;
 
 use super::feed::{AudioSpec, Feed, READY_BUFFER_MS};
@@ -99,7 +99,7 @@ pub fn run_decoder(job: DecodeJob) {
 
 struct OpenedStream {
     format: Box<dyn FormatReader>,
-    decoder: Box<dyn Decoder>,
+    decoder: Box<dyn AudioDecoder>,
     track_id: u32,
     sample_rate: u32,
     n_frames: Option<u64>,
@@ -120,24 +120,25 @@ fn open_stream(source: Box<dyn MediaSource>, extension_hint: Option<&str>) -> Re
     if let Some(ext) = extension_hint {
         hint.with_extension(ext);
     }
-    let format_options = FormatOptions { enable_gapless: true, ..Default::default() };
-    let probed = symphonia::default::get_probe().format(&hint, mss, &format_options, &MetadataOptions::default()).map_err(classify_open_error)?;
-    let format = probed.format;
-    let track = format.tracks().iter().find(|t| t.codec_params.codec != CODEC_TYPE_NULL).ok_or_else(|| DecodeExit::Unsupported("no audio track".into()))?;
-    let params = track.codec_params.clone();
-    let track_id = track.id;
-    let codec_name = symphonia::default::get_codecs().get_codec(params.codec).map_or("unknown", |d| d.short_name);
+    let format = symphonia::default::get_probe().probe(&hint, mss, FormatOptions::default(), MetadataOptions::default()).map_err(classify_open_error)?;
+    let (track, params) = format
+        .first_track_known_codec(TrackType::Audio)
+        .and_then(|track| Some((track, track.codec_params.as_ref()?.audio()?.clone())))
+        .ok_or_else(|| DecodeExit::Unsupported("no audio track".into()))?;
+    let (track_id, n_frames) = (track.id, track.num_frames);
+    let codec_name = symphonia::default::get_codecs().get_audio_decoder(params.codec).map_or("unknown", |d| d.codec.info.short_name);
     log::info!(
         "[player::decoder] Probed stream: codec={}, sample_rate={:?}, channels={:?}, n_frames={:?}, hint={:?}",
         codec_name,
         params.sample_rate,
-        params.channels.map(|c| c.count()),
-        params.n_frames,
+        params.channels.as_ref().map(|c| c.count()),
+        n_frames,
         extension_hint
     );
+    let decoder_options = AudioDecoderOptions::default().gapless(true);
     let decoder =
-        symphonia::default::get_codecs().make(&params, &DecoderOptions::default()).map_err(|e| DecodeExit::Unsupported(format!("{codec_name}: {e}")))?;
-    Ok(OpenedStream { format, decoder, track_id, sample_rate: params.sample_rate.unwrap_or(44_100), n_frames: params.n_frames })
+        symphonia::default::get_codecs().make_audio_decoder(&params, &decoder_options).map_err(|e| DecodeExit::Unsupported(format!("{codec_name}: {e}")))?;
+    Ok(OpenedStream { format, decoder, track_id, sample_rate: params.sample_rate.unwrap_or(44_100), n_frames })
 }
 
 fn apply_start(opened: &mut OpenedStream, ctx: &DecodeCtx) -> Result<u64, DecodeExit> {
@@ -150,31 +151,35 @@ fn apply_start(opened: &mut OpenedStream, ctx: &DecodeCtx) -> Result<u64, Decode
 }
 
 fn seek_to(opened: &mut OpenedStream, ctx: &DecodeCtx, ms: u64) -> Result<u64, DecodeExit> {
-    let time = Time::new(ms / 1000, (ms % 1000) as f64 / 1000.0);
+    let time = Time::from_millis_u64(ms);
     let seeked = opened
         .format
         .seek(SeekMode::Coarse, SeekTo::Time { time, track_id: Some(opened.track_id) })
         .map_err(|e| DecodeExit::Failed(format!("seek to {ms}ms failed: {e}")))?;
     opened.decoder.reset();
     let rate = opened.sample_rate.max(1) as u64;
-    let landed_ts = seeked.required_ts.max(seeked.actual_ts);
+    // Frames before 0 are encoder delay, which the gapless decoder already trims
+    let required_ts = seeked.required_ts.get().max(0) as u64;
+    let actual_ts = seeked.actual_ts.get().max(0) as u64;
+    let landed_ts = required_ts.max(actual_ts);
     ctx.feed.set_seek_base(ctx.epoch, landed_ts * 1000 / rate);
-    log::info!("[player::decoder] Seeked to {}ms (required_ts={}, actual_ts={})", ms, seeked.required_ts, seeked.actual_ts);
-    Ok(seeked.required_ts.saturating_sub(seeked.actual_ts))
+    log::info!("[player::decoder] Seeked to {}ms (required_ts={}, actual_ts={})", ms, required_ts, actual_ts);
+    Ok(required_ts.saturating_sub(actual_ts))
 }
 
 fn decode_stream(source: Box<dyn MediaSource>, extension_hint: Option<&str>, ctx: &DecodeCtx) -> Result<(), DecodeExit> {
     let mut opened = open_stream(source, extension_hint)?;
     let skip_frames = apply_start(&mut opened, ctx)?;
     let duration_ms = ctx.duration_hint_ms.or_else(|| opened.n_frames.map(|n| n * 1000 / opened.sample_rate.max(1) as u64)).unwrap_or(0);
-    let mut sink = PcmSink { ctx, skip_frames, duration_ms, buffer: None, buffer_capacity: 0, spec: None, pushed_frames: 0, ready_sent: false };
+    let mut sink = PcmSink { ctx, skip_frames, duration_ms, samples: Vec::new(), spec: None, pushed_frames: 0, ready_sent: false };
     let mut consecutive_errors = 0;
     loop {
         if ctx.scope.is_cancelled() {
             return Err(DecodeExit::Cancelled);
         }
         let packet = match opened.format.next_packet() {
-            Ok(packet) => packet,
+            Ok(Some(packet)) => packet,
+            Ok(None) => break,
             Err(SymphoniaError::IoError(e)) if e.kind() == std::io::ErrorKind::UnexpectedEof => break,
             Err(SymphoniaError::IoError(e)) => return Err(DecodeExit::SourceClosed(e.to_string())),
             Err(SymphoniaError::ResetRequired) => {
@@ -183,7 +188,7 @@ fn decode_stream(source: Box<dyn MediaSource>, extension_hint: Option<&str>, ctx
             }
             Err(e) => return Err(DecodeExit::Failed(e.to_string())),
         };
-        if packet.track_id() != opened.track_id {
+        if packet.track_id != opened.track_id {
             continue;
         }
         match opened.decoder.decode(&packet) {
@@ -208,30 +213,23 @@ struct PcmSink<'a> {
     ctx: &'a DecodeCtx,
     skip_frames: u64,
     duration_ms: u64,
-    buffer: Option<SampleBuffer<f32>>,
-    buffer_capacity: u64,
+    samples: Vec<f32>,
     spec: Option<AudioSpec>,
     pushed_frames: u64,
     ready_sent: bool,
 }
 
 impl PcmSink<'_> {
-    fn write(&mut self, decoded: AudioBufferRef<'_>) -> Result<(), DecodeExit> {
-        let signal: SignalSpec = *decoded.spec();
-        let spec = AudioSpec { sample_rate: signal.rate, channels: signal.channels.count().max(1) as u16 };
+    fn write(&mut self, decoded: GenericAudioBufferRef<'_>) -> Result<(), DecodeExit> {
+        let signal = decoded.spec();
+        let spec = AudioSpec { sample_rate: signal.rate(), channels: signal.channels().count().max(1) as u16 };
         self.ensure_spec(spec)?;
-        let capacity = decoded.capacity() as u64;
-        if self.buffer.is_none() || capacity > self.buffer_capacity {
-            self.buffer = Some(SampleBuffer::new(capacity, signal));
-            self.buffer_capacity = capacity;
-        }
-        let Some(buffer) = self.buffer.as_mut() else { return Ok(()) };
-        buffer.copy_interleaved_ref(decoded);
+        decoded.copy_to_vec_interleaved(&mut self.samples);
         let channels = spec.channels as usize;
-        let available = (buffer.samples().len() / channels) as u64;
+        let available = (self.samples.len() / channels) as u64;
         let skip = self.skip_frames.min(available);
         self.skip_frames -= skip;
-        let samples = &buffer.samples()[skip as usize * channels..];
+        let samples = &self.samples[skip as usize * channels..];
         if samples.is_empty() {
             return Ok(());
         }

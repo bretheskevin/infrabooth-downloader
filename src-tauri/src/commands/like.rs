@@ -9,7 +9,6 @@ use crate::services::webview_send;
 use super::{require_auth_and_cid, require_user_id};
 
 #[tauri::command]
-#[specta::specta]
 pub async fn like_track(app: tauri::AppHandle, track_id: u64) -> Result<(), String> {
     let current_user_id = require_user_id(&app)?;
     let state = app.state::<AuthState>();
@@ -26,7 +25,6 @@ pub async fn like_track(app: tauri::AppHandle, track_id: u64) -> Result<(), Stri
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn unlike_track(app: tauri::AppHandle, track_id: u64) -> Result<(), String> {
     let current_user_id = require_user_id(&app)?;
     let state = app.state::<AuthState>();
@@ -43,7 +41,6 @@ pub async fn unlike_track(app: tauri::AppHandle, track_id: u64) -> Result<(), St
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn like_playlist(app: tauri::AppHandle, playlist_id: u64) -> Result<(), String> {
     let current_user_id = require_user_id(&app)?;
     let state = app.state::<AuthState>();
@@ -62,7 +59,6 @@ pub async fn like_playlist(app: tauri::AppHandle, playlist_id: u64) -> Result<()
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn unlike_playlist(app: tauri::AppHandle, playlist_id: u64) -> Result<(), String> {
     let current_user_id = require_user_id(&app)?;
     let state = app.state::<AuthState>();

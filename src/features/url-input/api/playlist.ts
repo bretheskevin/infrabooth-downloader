@@ -19,7 +19,7 @@ export async function fetchTrackInfo(url: string) {
  * For short links (on.soundcloud.com) where the type is unknown,
  * tries track first and falls back to playlist.
  */
-export async function fetchMediaInfo(url: string, urlType: UrlType | null) {
+export async function fetchMediaInfo(url: string, urlType: UrlType | null | undefined) {
   const normalized = `https://${url.replace(/^https?:\/\//, '')}`;
   if (urlType === 'playlist') return fetchPlaylistInfo(normalized);
   if (urlType === 'track') return fetchTrackInfo(normalized);

@@ -1,8 +1,9 @@
+use std::num::NonZero;
 use std::sync::Arc;
 use std::time::Duration;
 
 use rodio::cpal::traits::{DeviceTrait, HostTrait};
-use rodio::{OutputStream, OutputStreamHandle, Sink, Source};
+use rodio::{DeviceSinkBuilder, MixerDeviceSink, Player, Source};
 
 use super::equalizer::{Equalizer, EqualizerSettings, SharedEqualizer, BAND_COUNT};
 use super::feed::{AudioSpec, Feed, PopResult};
@@ -68,16 +69,16 @@ impl Iterator for TrackSource {
 }
 
 impl Source for TrackSource {
-    fn current_frame_len(&self) -> Option<usize> {
+    fn current_span_len(&self) -> Option<usize> {
         None
     }
 
-    fn channels(&self) -> u16 {
-        self.spec.channels
+    fn channels(&self) -> NonZero<u16> {
+        NonZero::new(self.spec.channels).unwrap_or(NonZero::<u16>::MIN)
     }
 
-    fn sample_rate(&self) -> u32 {
-        self.spec.sample_rate
+    fn sample_rate(&self) -> NonZero<u32> {
+        NonZero::new(self.spec.sample_rate).unwrap_or(NonZero::<u32>::MIN)
     }
 
     fn total_duration(&self) -> Option<Duration> {
@@ -85,7 +86,7 @@ impl Source for TrackSource {
     }
 }
 
-struct RodioSlotSink(Sink);
+struct RodioSlotSink(Player);
 
 impl SlotSink for RodioSlotSink {
     fn play(&self) {
@@ -102,7 +103,7 @@ impl SlotSink for RodioSlotSink {
 }
 
 pub struct RodioOutput {
-    stream: Option<(OutputStream, OutputStreamHandle)>,
+    stream: Option<MixerDeviceSink>,
     device_name: Option<String>,
     equalizer: Arc<SharedEqualizer>,
     spectrum: Arc<SharedSpectrum>,
@@ -115,19 +116,16 @@ impl RodioOutput {
 }
 
 fn default_device_name() -> Option<String> {
-    rodio::cpal::default_host().default_output_device().and_then(|device| device.name().ok())
+    rodio::cpal::default_host().default_output_device().and_then(|device| device.description().ok()).map(|description| description.name().to_string())
 }
 
 impl RodioOutput {
-    fn build_sink(&self, feed: Arc<Feed>) -> Result<Sink, PlayerError> {
+    fn build_sink(&self, feed: Arc<Feed>) -> Result<Player, PlayerError> {
         let spec = feed.spec().ok_or_else(|| PlayerError::Output("stream format unknown".into()))?;
-        let Some((_, handle)) = self.stream.as_ref() else {
+        let Some(stream) = self.stream.as_ref() else {
             return Err(PlayerError::Output("output stream not open".into()));
         };
-        let sink = Sink::try_new(handle).map_err(|e| {
-            log::error!("[player::output] Failed to create sink: {} ({:?})", e, e);
-            PlayerError::Output(e.to_string())
-        })?;
+        let sink = Player::connect_new(stream.mixer());
         sink.pause();
         sink.append(TrackSource::new(feed, spec, self.equalizer.clone(), self.spectrum.clone()));
         Ok(sink)
@@ -139,12 +137,13 @@ impl AudioOutput for RodioOutput {
         if self.stream.is_some() {
             return Ok(());
         }
-        let opened = OutputStream::try_default().map_err(|e| {
+        let mut opened = DeviceSinkBuilder::open_default_sink().map_err(|e| {
             log::error!("[player::output] Failed to open default output stream: {} ({:?})", e, e);
             PlayerError::Output(e.to_string())
         })?;
         self.device_name = default_device_name();
         log::info!("[player::output] Opened output stream on device {:?}", self.device_name);
+        opened.log_on_drop(false);
         self.stream = Some(opened);
         Ok(())
     }
@@ -214,8 +213,8 @@ mod tests {
         assert_eq!(source.next(), Some(0.25));
         assert_eq!(source.next(), Some(-0.25));
         assert!(!feed.is_starved());
-        assert_eq!(source.channels(), 2);
-        assert_eq!(source.sample_rate(), 1000);
+        assert_eq!(source.channels().get(), 2);
+        assert_eq!(source.sample_rate().get(), 1000);
     }
 
     #[test]

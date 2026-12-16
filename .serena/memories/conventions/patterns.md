@@ -29,7 +29,7 @@
 - **Auth pattern**: commands use `require_auth_and_cid()` / `get_optional_auth_and_cid()` from commands/mod.rs
 - **Serde**: `#[serde(flatten)]` for TrackCore composition, `#[serde(rename_all = "camelCase")]` for TS compatibility
 - **Tauri commands**: thin wrappers in commands/ calling service functions
-- **Specta**: `#[specta::specta]` on commands for TypeScript binding generation
+- **Specta**: `#[tauri::command]` is enough; a `Type` derive on the types and an entry in `collect_commands!` generate the TypeScript bindings (exported when the debug app starts)
 - **Caching**: several services use interior mutability (Mutex<Option<T>>) for in-memory caches (LibraryCache, SelectionCache, NewTracksCache, client_id)
 - **Rustfmt**: `src-tauri/rustfmt.toml` enforces formatting; husky pre-commit hook runs conditionally
 

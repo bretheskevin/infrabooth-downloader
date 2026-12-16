@@ -55,7 +55,7 @@ export function ConversationRow({ conversation, currentUserId, onClose }: Conver
     useMessagesStore.getState().openConversation({
       otherUserId: other_user.id,
       username: other_user.username,
-      avatarUrl: other_user.avatar_url,
+      avatarUrl: other_user.avatar_url ?? null,
       permalinkUrl: other_user.permalink_url,
     });
     onClose();

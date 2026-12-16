@@ -109,9 +109,13 @@ describe('FolderPicker', () => {
     fireEvent.click(browseButton);
 
     await waitFor(() => {
-      expect(invoke).toHaveBeenCalledWith('check_write_permission', {
-        path: '/Users/test/NewFolder',
-      });
+      expect(invoke).toHaveBeenCalledWith(
+        'check_write_permission',
+        {
+          path: '/Users/test/NewFolder',
+        },
+        undefined,
+      );
       expect(mockSetDownloadPath).toHaveBeenCalledWith('/Users/test/NewFolder');
     });
   });

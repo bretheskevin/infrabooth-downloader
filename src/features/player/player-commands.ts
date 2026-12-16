@@ -1,4 +1,5 @@
-import type { ErrorResponse, Result } from '@/bindings';
+import type { ErrorResponse } from '@/bindings';
+import type { Result } from '@/lib/tauri';
 import { logger } from '@/lib/logger';
 
 let chain: Promise<void> = Promise.resolve();

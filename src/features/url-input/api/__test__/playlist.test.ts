@@ -25,9 +25,13 @@ describe('fetchPlaylistInfo', () => {
 
     await fetchPlaylistInfo('https://soundcloud.com/user/sets/playlist');
 
-    expect(invoke).toHaveBeenCalledWith('get_playlist_info', {
-      url: 'https://soundcloud.com/user/sets/playlist',
-    });
+    expect(invoke).toHaveBeenCalledWith(
+      'get_playlist_info',
+      {
+        url: 'https://soundcloud.com/user/sets/playlist',
+      },
+      undefined,
+    );
   });
 
   it('should return playlist info with all fields', async () => {

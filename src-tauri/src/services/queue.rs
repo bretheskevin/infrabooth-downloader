@@ -19,9 +19,8 @@ use crate::services::rate_limit_choice::{DownloadRateLimitedEvent, RateLimitChoi
 use crate::services::storage::AuthState;
 
 /// An item in the download queue.
-#[derive(Clone, Debug, Type)]
+#[derive(Clone, Debug)]
 pub struct QueueItem {
-    #[serde(flatten)]
     pub core: TrackCore,
     pub track_number: Option<u32>,
 }

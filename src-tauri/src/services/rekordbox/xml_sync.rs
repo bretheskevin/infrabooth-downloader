@@ -2,7 +2,7 @@ use std::fs;
 use std::path::Path;
 
 use quick_xml::events::{BytesStart, Event};
-use quick_xml::Reader;
+use quick_xml::{Reader, XmlVersion};
 
 use super::models::MASTER_PLAYLISTS_XML;
 use crate::models::error::RekordboxError;
@@ -170,8 +170,8 @@ fn parse_node_attributes(e: &BytesStart) -> Result<XmlNode, RekordboxError> {
     let mut check_type = String::new();
 
     for attr in e.attributes().flatten() {
-        let key = std::str::from_utf8(attr.key.as_ref()).unwrap_or("");
-        let val = attr.unescape_value().unwrap_or_default().to_string();
+        let key = attr.key.into_inner();
+        let val = attr.normalized_value(XmlVersion::Implicit1_0).unwrap_or_default().to_string();
         match key {
             "Id" => id = val,
             "ParentId" => parent_id = val,
@@ -218,7 +218,7 @@ fn parse_inner_segments(inner_content: &str) -> Result<Vec<InnerSegment>, Rekord
         } else {
             let mut reader = Reader::from_str(raw_node);
             match reader.read_event() {
-                Ok(Event::Empty(ref e)) if e.name().as_ref() == b"NODE" => {
+                Ok(Event::Empty(ref e)) if e.name().as_ref() == "NODE" => {
                     segments.push(InnerSegment::Node(parse_node_attributes(e)?));
                 }
                 _ => segments.push(InnerSegment::Raw(raw_node.to_string())),

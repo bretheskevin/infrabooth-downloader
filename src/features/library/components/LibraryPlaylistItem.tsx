@@ -22,7 +22,7 @@ export function LibraryPlaylistItem({ playlist, onOpenDetail, onDownload, isDown
   const isWidescreen = useIsWidescreen();
   const isDownloadEnabled = useIsDownloadEnabled();
   const needsArtwork = !playlist.artwork_url;
-  const { data: resolvedArtwork } = usePlaylistArtwork(playlist.id, playlist.secret_token, needsArtwork);
+  const { data: resolvedArtwork } = usePlaylistArtwork(playlist.id, playlist.secret_token ?? null, needsArtwork);
   const artworkUrl = playlist.artwork_url ?? resolvedArtwork ?? null;
 
   return (

@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use sysinfo::{ProcessesToUpdate, Signal, System};
+use sysinfo::{Process, ProcessesToUpdate, Signal, System};
 
 use super::models::RekordboxConfig;
 use crate::models::error::RekordboxError;
@@ -13,22 +13,27 @@ pub fn db_key() -> &'static str {
     DB_KEY
 }
 
+fn running_processes() -> Option<System> {
+    let mut system = System::new().inspect_err(|e| log::error!("[rekordbox] Failed to list the running processes: {e}")).ok()?;
+    system.refresh_processes(ProcessesToUpdate::All, true);
+    Some(system)
+}
+
+fn is_rekordbox(process: &Process) -> bool {
+    let name = process.name().to_string_lossy().to_lowercase();
+    name.contains("rekordbox") && !name.contains("rekordboxagent")
+}
+
 pub fn is_rekordbox_running() -> bool {
-    let mut s = System::new();
-    s.refresh_processes(ProcessesToUpdate::All, true);
-    s.processes().values().any(|p| {
-        let name = p.name().to_string_lossy().to_lowercase();
-        name.contains("rekordbox") && !name.contains("rekordboxagent")
-    })
+    running_processes().is_some_and(|system| system.processes().values().any(is_rekordbox))
 }
 
 pub fn quit_rekordbox() -> bool {
-    let mut s = System::new();
-    s.refresh_processes(ProcessesToUpdate::All, true);
+    let Some(s) = running_processes() else { return false };
     let mut killed = false;
     for p in s.processes().values() {
-        let name = p.name().to_string_lossy().to_lowercase();
-        if name.contains("rekordbox") && !name.contains("rekordboxagent") {
+        if is_rekordbox(p) {
+            let name = p.name().to_string_lossy();
             match p.kill_with(Signal::Term) {
                 Some(true) => killed = true,
                 Some(false) => log::warn!("Failed to send SIGTERM to {}", name),

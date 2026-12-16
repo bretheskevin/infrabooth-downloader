@@ -10,7 +10,6 @@ pub fn last_seen_activities_path(app: &tauri::AppHandle) -> std::path::PathBuf {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_unread_count(app: tauri::AppHandle) -> Result<UnreadCountResult, String> {
     let (token, client_id) = require_auth_and_cid(&app).await?;
     let cache = app.state::<NotificationsCache>();
@@ -43,7 +42,6 @@ pub async fn get_unread_count(app: tauri::AppHandle) -> Result<UnreadCountResult
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_notifications_page(app: tauri::AppHandle, cursor: Option<String>) -> Result<NotificationsPage, String> {
     let (token, client_id) = require_auth_and_cid(&app).await?;
     let cache = app.state::<NotificationsCache>();
@@ -64,7 +62,6 @@ pub async fn get_notifications_page(app: tauri::AppHandle, cursor: Option<String
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn mark_notifications_seen(app: tauri::AppHandle, latest_created_at: String) -> Result<(), String> {
     let ts = parse_iso_timestamp(&latest_created_at).ok_or_else(|| format!("Invalid timestamp: {}", latest_created_at))?;
 

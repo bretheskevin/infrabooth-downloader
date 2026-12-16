@@ -6,7 +6,6 @@ use crate::services::storage::AuthState;
 use crate::services::webview_send;
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_conversations_page(app: tauri::AppHandle, offset: Option<u32>) -> Result<ConversationsPage, String> {
     let (token, client_id) = require_auth_and_cid(&app).await?;
     let user_id = require_user_id(&app)?;
@@ -28,7 +27,6 @@ pub async fn get_conversations_page(app: tauri::AppHandle, offset: Option<u32>) 
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_conversation_messages(app: tauri::AppHandle, other_user_id: u64, offset: Option<u32>) -> Result<MessagesPage, String> {
     let (token, client_id) = require_auth_and_cid(&app).await?;
     let user_id = require_user_id(&app)?;
@@ -42,7 +40,6 @@ pub async fn get_conversation_messages(app: tauri::AppHandle, other_user_id: u64
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_unread_conversations_flag(app: tauri::AppHandle) -> Result<bool, String> {
     let cache = app.state::<MessagesCache>();
 
@@ -61,7 +58,6 @@ pub async fn get_unread_conversations_flag(app: tauri::AppHandle) -> Result<bool
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn resolve_message_embed(app: tauri::AppHandle, url: String) -> Result<Option<MessageEmbed>, String> {
     let (token, client_id) = require_auth_and_cid(&app).await?;
     let cache = app.state::<MessagesCache>();
@@ -69,7 +65,6 @@ pub async fn resolve_message_embed(app: tauri::AppHandle, url: String) -> Result
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn mark_conversation_read(app: tauri::AppHandle, other_user_id: u64) -> Result<(), String> {
     let (token, client_id) = require_auth_and_cid(&app).await?;
     let user_id = require_user_id(&app)?;
@@ -87,7 +82,6 @@ pub async fn mark_conversation_read(app: tauri::AppHandle, other_user_id: u64) -
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn send_message(app: tauri::AppHandle, other_user_id: u64, content: String) -> Result<(), String> {
     let (token, client_id) = require_auth_and_cid(&app).await?;
     let user_id = require_user_id(&app)?;
