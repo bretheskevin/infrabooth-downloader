@@ -84,9 +84,9 @@ export default function QueueItem({ track, index, isCurrent, showPlayMarker, onS
         )}
       >
         {artworkUrl ? (
-          <img src={artworkUrl} alt="" className="w-10 h-10 rounded object-cover flex-shrink-0" />
+          <img src={artworkUrl} alt="" className="w-10 h-10 rounded object-cover shrink-0" />
         ) : (
-          <div className="w-10 h-10 rounded flex-shrink-0 bg-secondary" />
+          <div className="w-10 h-10 rounded shrink-0 bg-secondary" />
         )}
         <div className="flex-1 min-w-0">
           <p className={cn('truncate text-sm font-medium', isCurrent ? 'text-primary' : 'text-foreground')}>
@@ -101,7 +101,7 @@ export default function QueueItem({ track, index, isCurrent, showPlayMarker, onS
           onPointerDown={handleGripPointerDown}
           onClick={(e) => e.stopPropagation()}
           aria-label="reorder"
-          className="flex items-center justify-center h-9 w-9 flex-shrink-0 text-muted-foreground touch-none cursor-grab active:cursor-grabbing"
+          className="flex items-center justify-center h-9 w-9 shrink-0 text-muted-foreground touch-none cursor-grab active:cursor-grabbing"
         >
           <GripVertical className="size-5" />
         </button>

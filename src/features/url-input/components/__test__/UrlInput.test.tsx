@@ -93,7 +93,7 @@ describe('UrlInput', () => {
     expect(input).toHaveClass('text-base');
   });
 
-  it('should have focus ring styling (AC #2)', () => {
+  it('should have focus ring-3 styling (AC #2)', () => {
     renderUrlInput({ onUrlChange: mockOnUrlChange });
 
     const input = screen.getByPlaceholderText('Paste a SoundCloud playlist or track URL');

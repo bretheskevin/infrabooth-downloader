@@ -49,7 +49,7 @@ export function RailNowPlaying() {
       <div>
         <ScrollingText text={currentTrack.title} className="text-[15px] font-semibold" />
         <div className="flex items-center gap-1.5 mt-0.5">
-          {likeState?.isLiked && <Heart className="h-3 w-3 flex-shrink-0 fill-primary text-primary" aria-hidden="true" />}
+          {likeState?.isLiked && <Heart className="h-3 w-3 shrink-0 fill-primary text-primary" aria-hidden="true" />}
           <ArtistLink userId={currentTrack.artistId} username={currentTrack.artist} className="text-xs text-muted-foreground truncate" />
         </div>
       </div>
@@ -61,7 +61,7 @@ export function RailNowPlaying() {
         <span>{formatDuration(durationMs)}</span>
       </div>
 
-      <div className="flex items-center justify-between !mt-0.5">
+      <div className="flex items-center justify-between mt-0.5!">
         {trackInfo && <TrackActionsDropdown track={trackInfo} triggerClassName="h-8 w-8" contentSide="top" contentAlign="start" />}
         <ShuffleButton className="h-8 w-8" iconClassName="h-3.5 w-3.5" />
         <PreviousButton className="h-8 w-8" iconClassName="h-3.5 w-3.5" />

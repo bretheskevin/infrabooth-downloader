@@ -21,9 +21,9 @@ export default function MiniBar({ state, send, onExpand }: Props) {
     <div className="flex items-center gap-3 px-4 py-2 border-t border-border bg-card">
       <button onClick={onExpand} className="flex flex-1 items-center gap-3 min-w-0 text-left">
         {artworkUrl ? (
-          <img src={artworkUrl} alt="" className="w-10 h-10 rounded object-cover flex-shrink-0" />
+          <img src={artworkUrl} alt="" className="w-10 h-10 rounded object-cover shrink-0" />
         ) : (
-          <div className="w-10 h-10 rounded flex-shrink-0 bg-secondary" />
+          <div className="w-10 h-10 rounded shrink-0 bg-secondary" />
         )}
         <div className="flex-1 min-w-0">
           <ScrollingText text={track.title} className="text-sm font-medium text-foreground" />
@@ -33,7 +33,7 @@ export default function MiniBar({ state, send, onExpand }: Props) {
       <Button
         size="icon"
         onClick={() => send(isPlaying ? { type: 'pause' } : { type: 'resume' })}
-        className="h-10 w-10 rounded-full flex-shrink-0"
+        className="h-10 w-10 rounded-full shrink-0"
       >
         {isPlaying ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
       </Button>

@@ -87,9 +87,9 @@ export const QueuePanelItem = memo(function QueuePanelItem({
         </div>
 
         {isCurrent ? (
-          <Music className="h-3 w-5 text-primary flex-shrink-0" aria-hidden="true" />
+          <Music className="h-3 w-5 text-primary shrink-0" aria-hidden="true" />
         ) : (
-          <span className="text-[10px] text-muted-foreground w-5 text-center flex-shrink-0 tabular-nums">{index + 1}</span>
+          <span className="text-[10px] text-muted-foreground w-5 text-center shrink-0 tabular-nums">{index + 1}</span>
         )}
 
         <PlayOverlay
@@ -100,7 +100,7 @@ export const QueuePanelItem = memo(function QueuePanelItem({
           forceShow={isRowHovered}
           className="h-7 w-7 shrink-0"
         >
-          <div className="h-7 w-7 rounded bg-secondary flex-shrink-0 overflow-hidden">
+          <div className="h-7 w-7 rounded bg-secondary shrink-0 overflow-hidden">
             {item.artworkUrl ? (
               <img src={getArtworkUrl(item.artworkUrl) ?? undefined} alt="" className="h-full w-full object-cover" />
             ) : (

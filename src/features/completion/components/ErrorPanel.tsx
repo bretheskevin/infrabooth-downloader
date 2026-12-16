@@ -51,7 +51,7 @@ export function ErrorPanel({ failedTracks, isOpen, onOpenChange, onRetryTrack, i
           className={cn(
             'mt-3 overflow-hidden rounded-lg',
             'border border-border/50 bg-card/80 backdrop-blur-md',
-            'shadow-sm dark:border-border/30 dark:bg-card/70',
+            'shadow-xs dark:border-border/30 dark:bg-card/70',
           )}
         >
           <div className="flex items-center justify-between border-b border-border/50 px-4 py-2">

@@ -42,7 +42,7 @@ function PlaylistRow({ playlist, onSelect, isAddingThis }: PlaylistRowProps) {
       onClick={handleClick}
       disabled={alreadyAdded || isAddingThis}
       className={cn(
-        'flex items-center gap-3 px-2 py-1.5 w-full text-left rounded-sm text-sm outline-none',
+        'flex items-center gap-3 px-2 py-1.5 w-full text-left rounded-sm text-sm outline-hidden',
         alreadyAdded
           ? 'text-muted-foreground cursor-default opacity-60'
           : 'hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground cursor-pointer',
@@ -165,7 +165,7 @@ function PlaylistPickerContent({ trackId, onSuccess, onOpenChange }: PlaylistCon
             setDialogKey((k) => k + 1);
             setDialogOpen(true);
           }}
-          className="flex items-center gap-3 px-2 py-1.5 w-full text-left rounded-sm text-sm outline-none hover:bg-accent hover:text-accent-foreground cursor-pointer"
+          className="flex items-center gap-3 px-2 py-1.5 w-full text-left rounded-sm text-sm outline-hidden hover:bg-accent hover:text-accent-foreground cursor-pointer"
         >
           <div className="w-8 h-8 shrink-0 rounded bg-muted flex items-center justify-center text-muted-foreground">
             <Plus className="h-4 w-4" />

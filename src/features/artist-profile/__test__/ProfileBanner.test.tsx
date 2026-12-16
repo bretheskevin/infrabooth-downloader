@@ -73,7 +73,7 @@ describe('ProfileBanner', () => {
 
   it('renders gradient background without banner', () => {
     const { container } = render(<ProfileBanner {...defaults} bannerUrl={null} />);
-    expect(container.querySelector('[class*="bg-gradient"]')).toBeInTheDocument();
+    expect(container.querySelector('[class*="bg-linear"]')).toBeInTheDocument();
     expect(screen.queryByAltText('')).not.toBeInTheDocument();
   });
 

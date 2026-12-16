@@ -24,7 +24,7 @@ const ariaLabelKeys: Record<TrackStatus, string> = {
 
 export function TrackStatusIcon({ status, errorCode, error, className }: TrackStatusIconProps) {
   const { t } = useTranslation();
-  const baseClasses = 'h-4 w-4 flex-shrink-0';
+  const baseClasses = 'h-4 w-4 shrink-0';
   const ariaLabel = t(ariaLabelKeys[status]);
 
   switch (status) {

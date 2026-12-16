@@ -21,7 +21,7 @@ import type { ConversationSummary } from '@/bindings';
 function TrackPreview({ track }: { track: ShareTrackInfo }) {
   return (
     <div className="flex items-center gap-3 p-3 rounded-md bg-muted/50 overflow-hidden">
-      <div className="h-10 w-10 rounded bg-secondary flex-shrink-0 overflow-hidden">
+      <div className="h-10 w-10 rounded bg-secondary shrink-0 overflow-hidden">
         {track.artworkUrl && <img src={getArtworkUrl(track.artworkUrl) ?? undefined} alt="" className="h-full w-full object-cover" />}
       </div>
       <div className="min-w-0 flex-1">
@@ -57,7 +57,7 @@ function ConversationPickerRow({
         isSelected ? 'bg-primary/10 ring-1 ring-inset ring-primary/30' : 'hover:bg-accent/50',
       )}
     >
-      <Avatar className="h-8 w-8 flex-shrink-0">
+      <Avatar className="h-8 w-8 shrink-0">
         <AvatarImage src={other_user.avatar_url ?? undefined} alt={displayName} />
         <AvatarFallback className="text-xs">{displayName.charAt(0).toUpperCase()}</AvatarFallback>
       </Avatar>

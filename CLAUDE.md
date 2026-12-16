@@ -153,7 +153,7 @@ Approval is **per-commit and does not carry over**. A `/kb:clean-commit` invocat
 
 | Platform | Minimum Version |
 |----------|-----------------|
-| macOS    | 10.15 (Catalina) |
+| macOS    | 13.3 (Ventura), for Tailwind CSS 4 (Safari 16.4) |
 | Windows  | 10 |
 
 **Desktop only**: This app targets laptop/PC users exclusively. Touch device considerations (mobile, tablet) do not apply.

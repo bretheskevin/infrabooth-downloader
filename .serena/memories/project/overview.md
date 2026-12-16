@@ -14,7 +14,7 @@ Core features: OAuth auth (browser cookie extraction), batch downloads, FFmpeg c
 - **Audio**: native Rust player (symphonia + rodio, in-process HLS/AES-128 + progressive) with crossfade; souvlaki OS media controls
 
 ## Target Platforms
-- macOS 10.15+ (Catalina), Windows 10+
+- macOS 13.3+ (Ventura), Windows 10+
 - Desktop only (no mobile/tablet considerations)
 
 ## Key Entry Points

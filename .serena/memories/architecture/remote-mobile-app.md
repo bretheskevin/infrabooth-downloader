@@ -11,7 +11,7 @@ A standalone React mini-app for phone browser remote control of the desktop app.
 - `vite.remote.config.ts` — Vite config, root: `src-remote`, output: `src-tauri/remote-dist/`
 - `src-remote/tsconfig.json` — type-check config for `src-remote/` + `src/lib/remote-protocol.ts` (paths: `@/*` -> `../src/*`, `@remote/*` -> `./*`). NOTE: there is NO `tsconfig.remote.json` — that name is stale.
 - `tsconfig.json` — `src-remote` in exclude so main typecheck ignores it
-- `tailwind.config.js` — includes `./src-remote/**/*.{ts,tsx}` in content
+- `src-remote/index.css` — its own Tailwind CSS 4 entry (`@source` on `src-remote/` and `src/`), theme shared through `src/styles/theme.css`; phones need iOS 16.4 / Chrome 111
 
 ## Key Files
 | File | Purpose |

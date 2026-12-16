@@ -40,8 +40,8 @@ function ToggleButton({ active, onClick, label, children }: ToggleButtonProps) {
       title={label}
       onClick={onClick}
       className={cn(
-        'inline-flex h-7 w-7 items-center justify-center rounded-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
-        active ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+        'inline-flex h-7 w-7 items-center justify-center rounded-sm transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring',
+        active ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
       )}
     >
       {children}

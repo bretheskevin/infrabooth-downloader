@@ -10,7 +10,7 @@ Download your favorite SoundCloud tracks and playlists with a single click. Get 
 
 | Platform | Requirements |
 |----------|--------------|
-| macOS | 10.15 Catalina or later (Intel & Apple Silicon) |
+| macOS | 13.3 Ventura or later (Intel & Apple Silicon) |
 | Windows | Windows 10 or later |
 
 ## Features

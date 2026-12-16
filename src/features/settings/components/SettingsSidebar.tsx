@@ -60,7 +60,7 @@ export function SettingsSidebar({ selectedCategory, onSelectCategory }: Settings
       aria-label={t('settings.title')}
       aria-orientation="vertical"
       onKeyDown={handleKeyDown}
-      className="min-w-[140px] flex-shrink-0 bg-muted/50 border-r border-border p-2 pt-6 flex flex-col"
+      className="min-w-[140px] shrink-0 bg-muted/50 border-r border-border p-2 pt-6 flex flex-col"
     >
       <div className="space-y-1">
         {visibleCategories.map(({ id, icon: Icon, labelKey }) => {
@@ -76,7 +76,7 @@ export function SettingsSidebar({ selectedCategory, onSelectCategory }: Settings
               onClick={() => onSelectCategory(id)}
               className={cn(
                 'w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                 isSelected ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
               )}
             >

@@ -24,7 +24,7 @@ function ScrollShadow({ position, visible }: { position: 'top' | 'bottom'; visib
   return (
     <div
       className={`pointer-events-none absolute right-0 left-0 z-10 h-12 from-background to-transparent transition-opacity ${
-        position === 'top' ? 'top-0 bg-gradient-to-b' : 'bottom-0 bg-gradient-to-t'
+        position === 'top' ? 'top-0 bg-linear-to-b' : 'bottom-0 bg-linear-to-t'
       } ${visible ? 'opacity-100' : 'opacity-0'}`}
     />
   );
@@ -92,7 +92,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
               id={`settings-tabpanel-${selectedCategory}`}
               aria-labelledby={`settings-tab-${selectedCategory}`}
               tabIndex={0}
-              className="h-full p-6 overflow-y-auto focus-visible:outline-none"
+              className="h-full p-6 overflow-y-auto focus-visible:outline-hidden"
             >
               <div className="space-y-6">
                 <ContentComponent />

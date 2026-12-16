@@ -55,7 +55,7 @@ export function SelectionCard({ mix, index, label, onClick, onDownload }: Select
         }
       }}
       className={cn(
-        'group rounded-xl border bg-card overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer',
+        'group rounded-xl border bg-card overflow-hidden text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring cursor-pointer',
         isWidescreen
           ? 'border-border/60 transition-all hover:shadow-elevated hover:-translate-y-0.5'
           : 'border-border transition-transform hover:scale-[1.02]',
@@ -69,7 +69,7 @@ export function SelectionCard({ mix, index, label, onClick, onDownload }: Select
             <Music className="h-8 w-8 text-muted-foreground" />
           </div>
         )}
-        <div className="absolute inset-x-0 bottom-0 bg-black/60 backdrop-blur-sm px-2.5 py-1 flex items-center justify-between">
+        <div className="absolute inset-x-0 bottom-0 bg-black/60 backdrop-blur-xs px-2.5 py-1 flex items-center justify-between">
           <span className="text-xs font-extrabold text-white tracking-wide">
             {label ? label.toUpperCase() : `${t('selections.cardLabel').toUpperCase()} ${mixNumber}`}
           </span>
@@ -82,7 +82,7 @@ export function SelectionCard({ mix, index, label, onClick, onDownload }: Select
                 variant="ghost"
                 size="icon"
                 aria-label={t('selections.downloadAll')}
-                className="absolute top-1.5 right-1.5 h-7 w-7 rounded-full bg-black/40 text-white backdrop-blur-sm border border-white/15 hover:bg-black/60 hover:text-white"
+                className="absolute top-1.5 right-1.5 h-7 w-7 rounded-full bg-black/40 text-white backdrop-blur-xs border border-white/15 hover:bg-black/60 hover:text-white"
                 onClick={(e) => {
                   e.stopPropagation();
                   onDownload();
