@@ -10,10 +10,13 @@ import '../store';
 
 type Handler = (event: { payload: unknown }) => void;
 
+// The store registers its listeners once, on import: read them before Vitest clears the mocks of each test
+const handlers = new Map(vi.mocked(listen).mock.calls.map(([event, handler]) => [event as string, handler as unknown as Handler]));
+
 function emitQueueEvent(name: string, payload: unknown): void {
-  const call = vi.mocked(listen).mock.calls.find(([event]) => event === name);
-  if (!call) throw new Error(`No listener registered for ${name}`);
-  (call[1] as unknown as Handler)({ payload });
+  const handler = handlers.get(name);
+  if (!handler) throw new Error(`No listener registered for ${name}`);
+  handler({ payload });
 }
 
 describe('queue completion attention', () => {

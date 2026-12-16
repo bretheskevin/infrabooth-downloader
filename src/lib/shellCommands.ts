@@ -18,6 +18,6 @@ export async function openDownloadFolder(path: string): Promise<void> {
     logger.info(`[shellCommands] Folder opened successfully`);
   } catch (error) {
     logger.error(`[shellCommands] Failed to open folder: ${error}`);
-    throw new Error('Could not open folder');
+    throw new Error('Could not open folder', { cause: error });
   }
 }

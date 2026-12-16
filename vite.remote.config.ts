@@ -15,6 +15,5 @@ export default defineConfig({
     outDir: path.resolve(__dirname, 'src-tauri/remote-dist'),
     emptyOutDir: true,
     target: 'es2020',
-    minify: 'esbuild',
   },
 });
