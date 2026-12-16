@@ -5,6 +5,8 @@
   "timezone": "Europe/Paris",
   "schedule": ["before 9am on monday"],
   "labels": ["dependencies"],
+  "minimumReleaseAge": "3 days",
+  "rebaseWhen": "conflicted",
   "packageRules": [
     {
       "description": "Group Tauri core packages (template drift check runs on these PRs)",
@@ -24,6 +26,45 @@
       "matchManagers": ["cargo"],
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "rust dependencies"
+    },
+    {
+      "description": "CI does not compile the Rust code: a green Cargo update is untested",
+      "matchManagers": ["cargo"],
+      "automerge": false
+    },
+    {
+      "description": "Breaking 0.x updates that need code changes, one PR per family so that they don't block the others",
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["rodio", "symphonia"],
+      "groupName": "rust audio"
+    },
+    {
+      "description": "aes and cbc share the cipher crate: they move together",
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["aes", "cbc"],
+      "groupName": "rust crypto"
+    },
+    {
+      "description": "The specta crates pin each other's release candidates: they move together",
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["specta", "specta-typescript", "tauri-specta"],
+      "groupName": "rust specta"
+    },
+    {
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["sysinfo"],
+      "groupName": "rust sysinfo"
+    },
+    {
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["quick-xml"],
+      "groupName": "rust quick-xml"
+    },
+    {
+      "description": "rookie 0.5 requires rusqlite 0.31, and only one crate may link SQLite",
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["rusqlite"],
+      "allowedVersions": "<0.32"
     },
     {
       "description": "Group all non-major GitHub Actions updates into a single PR",
