@@ -38,7 +38,6 @@ fn signed_out_payload(cookie_warning: Option<String>) -> AuthStatePayload {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn check_auth(app: AppHandle, profile_key: Option<String>) -> Result<bool, String> {
     let state = app.state::<AuthState>();
 
@@ -134,7 +133,6 @@ async fn check_auth_locked(app: &AppHandle, profile_key: Option<String>) -> Resu
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_profiles(_app: AppHandle) -> Result<Vec<ProfileSummary>, String> {
     let scan = tokio::task::spawn_blocking(enumerate_profile_tokens).await.map_err(|e| e.to_string())?;
 
@@ -168,7 +166,6 @@ pub async fn list_profiles(_app: AppHandle) -> Result<Vec<ProfileSummary>, Strin
 /// falling back to a full browser cookie scan (expensive I/O).
 /// If no valid token is found, emits `auth-reauth-needed` so the frontend can prompt the user.
 #[tauri::command]
-#[specta::specta]
 pub async fn refresh_auth(app: AppHandle) -> Result<bool, String> {
     // Fast path: re-verify the cached token without rescanning cookies.
     let cached_token = app.state::<AuthState>().get_token();
@@ -189,7 +186,6 @@ pub async fn refresh_auth(app: AppHandle) -> Result<bool, String> {
 /// Note: This does NOT delete the browser cookie — the user remains logged in
 /// to SoundCloud in their browser. It only clears the app's cached token.
 #[tauri::command]
-#[specta::specta]
 pub async fn sign_out(app: AppHandle) -> Result<(), String> {
     let state = app.state::<AuthState>();
     state.clear();
@@ -232,7 +228,6 @@ fn is_firefox_installed_macos() -> bool {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn check_firefox_installed() -> bool {
     #[cfg(target_os = "windows")]
     {
@@ -251,7 +246,6 @@ pub fn check_firefox_installed() -> bool {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn open_in_firefox() -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {

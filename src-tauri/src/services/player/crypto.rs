@@ -1,5 +1,5 @@
 use aes::Aes128;
-use cbc::cipher::{block_padding::Pkcs7, BlockDecryptMut, KeyIvInit};
+use cbc::cipher::{block_padding::Pkcs7, BlockModeDecrypt, KeyIvInit};
 
 use crate::models::error::PlayerError;
 
@@ -8,7 +8,7 @@ pub fn decrypt_aes128_cbc(data: &[u8], key: &[u8; 16], iv: &[u8; 16]) -> Result<
         log::error!("[player::crypto] AES-128 init failed: {e}");
         PlayerError::InvalidStream(format!("AES-128 init failed: {e}"))
     })?;
-    decryptor.decrypt_padded_vec_mut::<Pkcs7>(data).map_err(|e| {
+    decryptor.decrypt_padded_vec::<Pkcs7>(data).map_err(|e| {
         log::error!("[player::crypto] AES-128 decrypt failed ({} bytes): {e}", data.len());
         PlayerError::InvalidStream(format!("AES-128 decrypt failed ({} bytes): {e}", data.len()))
     })
@@ -43,7 +43,7 @@ pub fn key_from_bytes(bytes: &[u8]) -> Result<[u8; 16], PlayerError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cbc::cipher::{block_padding::Pkcs7, BlockEncryptMut, KeyIvInit};
+    use cbc::cipher::{block_padding::Pkcs7, BlockModeEncrypt, KeyIvInit};
 
     fn hex(s: &str) -> Vec<u8> {
         (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect()
@@ -56,7 +56,7 @@ mod tests {
         "7649abac8119b246cee98e9b12e9197d5086cb9b507219ee95db113a917678b273bed6b8e3c1743b7116e69e222295163ff1caa1681fac09120eca307586e1a7";
 
     fn encrypt(pt: &[u8], key: &[u8], iv: &[u8]) -> Vec<u8> {
-        cbc::Encryptor::<aes::Aes128>::new_from_slices(key, iv).unwrap().encrypt_padded_vec_mut::<Pkcs7>(pt)
+        cbc::Encryptor::<aes::Aes128>::new_from_slices(key, iv).unwrap().encrypt_padded_vec::<Pkcs7>(pt)
     }
 
     #[test]

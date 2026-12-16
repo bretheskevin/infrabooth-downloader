@@ -1,6 +1,5 @@
 import {
   commands,
-  type Result,
   type ProfileSummary,
   type DownloadRequest,
   type StartQueueRequest,
@@ -37,6 +36,7 @@ import {
 import type { LibraryPlaylist, CreatedPlaylist } from '@/bindings';
 import { useSettingsStore } from '@/features/settings/store';
 
+export type Result<T, E> = { status: 'ok'; data: T } | { status: 'error'; error: E };
 type StringError = string;
 type AnyError = ErrorResponse | StringError;
 
@@ -205,8 +205,8 @@ export const api = {
   resolveLibraryArtwork: (playlistId: number, secretToken: string | null): Promise<string | null> =>
     commands.resolveLibraryArtwork(playlistId, secretToken).then(unwrap),
 
-  getPlaylistTracks: (playlistId: number, secretToken: string | null): Promise<TrackInfo[]> =>
-    commands.getPlaylistTracks(playlistId, secretToken).then(unwrap),
+  getPlaylistTracks: (playlistId: number, secretToken: string | null | undefined): Promise<TrackInfo[]> =>
+    commands.getPlaylistTracks(playlistId, secretToken ?? null).then(unwrap),
 
   addTrackToPlaylist: (playlistId: number, trackId: number): Promise<void> =>
     commands

@@ -3,13 +3,13 @@ import type { RemoteTrack } from '@/lib/remote-protocol';
 export interface TrackInfoJson {
   id: number;
   title: string;
-  user: { id: number; username: string; avatar_url: string | null };
-  artwork_url: string | null;
+  user: { id: number; username: string; avatar_url?: string | null };
+  artwork_url?: string | null;
   duration: number;
   permalink_url: string;
-  waveform_url: string | null;
+  waveform_url?: string | null;
   downloadable: boolean;
-  download_url: string | null;
+  download_url?: string | null;
 }
 
 export function mapTrack(info: TrackInfoJson): RemoteTrack {
@@ -19,8 +19,8 @@ export function mapTrack(info: TrackInfoJson): RemoteTrack {
     title: info.title,
     artist: info.user.username,
     artistId: info.user.id,
-    artworkUrl: info.artwork_url,
+    artworkUrl: info.artwork_url ?? null,
     durationMs: info.duration,
-    waveformUrl: info.waveform_url,
+    waveformUrl: info.waveform_url ?? null,
   };
 }

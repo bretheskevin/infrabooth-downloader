@@ -11,8 +11,8 @@ import {
   type PlayerSpectrumEvent,
   type PlayerStateChangedEvent,
   type PlayerUrlExpiredEvent,
-  type Result,
 } from '@/bindings';
+import type { Result } from '@/lib/tauri';
 import { clamp } from '@/lib/utils';
 import { logger } from '@/lib/logger';
 import { sendPlayerCommand } from './player-commands';
@@ -131,7 +131,7 @@ async function registerListeners(): Promise<void> {
       callbacks.onCrossfadeComplete();
     }),
     subscribe<PlayerUrlExpiredEvent>(PLAYER_EVENTS.urlExpired, (p) => callbacks.onUrlExpired(p.positionMs)),
-    subscribe<PlayerSpectrumEvent>(PLAYER_EVENTS.spectrum, (p) => spectrumListener?.(p.bands)),
+    subscribe<PlayerSpectrumEvent>(PLAYER_EVENTS.spectrum, (p) => spectrumListener?.(p.bands.map((band) => band ?? 0))),
   ]);
   const failure = results.find((r) => r.status === 'rejected');
   if (!failure) return;

@@ -9,7 +9,7 @@ export function trackInfoToQueueTrack(track: TrackInfo): Track {
     id: String(track.id),
     title: track.title,
     artist: track.user.username,
-    artworkUrl: track.artwork_url,
+    artworkUrl: track.artwork_url ?? null,
     durationMs: track.duration,
     status: 'pending',
     downloadUrl: track.download_url,

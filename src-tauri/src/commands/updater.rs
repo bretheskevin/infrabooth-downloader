@@ -23,7 +23,6 @@ struct UpdateDownloadProgress {
 /// * `Ok(Some(UpdateInfo))` - Update available with version, notes, and date
 /// * `Ok(None)` - No update available, or check failed silently
 #[tauri::command]
-#[specta::specta]
 pub async fn check_for_updates(app: AppHandle) -> Result<Option<UpdateInfo>, String> {
     log::info!("[updater] Checking for updates...");
     match updater::check_for_update(&app).await {
@@ -52,7 +51,6 @@ pub async fn check_for_updates(app: AppHandle) -> Result<Option<UpdateInfo>, Str
 /// * `Ok(())` - Update downloaded and installed successfully
 /// * `Err(String)` - Error message if installation fails
 #[tauri::command]
-#[specta::specta]
 pub async fn install_update(app: AppHandle) -> Result<(), String> {
     log::info!("[updater] Starting update installation...");
 

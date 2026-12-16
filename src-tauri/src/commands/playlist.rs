@@ -14,13 +14,11 @@ use crate::services::webview_send;
 use tauri::Manager;
 
 #[tauri::command]
-#[specta::specta]
 pub fn validate_soundcloud_url(url: String) -> ValidationResult {
     validate_url(&url)
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_playlist_info(url: String, app: tauri::AppHandle) -> Result<PlaylistInfo, String> {
     log::info!("[get_playlist_info] Called");
     let token = app.state::<AuthState>().get_token();
@@ -37,7 +35,6 @@ pub async fn get_playlist_info(url: String, app: tauri::AppHandle) -> Result<Pla
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_track_info(url: String, app: tauri::AppHandle) -> Result<TrackInfo, String> {
     log::info!("[get_track_info] Called");
     let token = app.state::<AuthState>().get_token();
@@ -150,7 +147,6 @@ where
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn add_track_to_playlist(playlist_id: u64, track_id: u64, app: tauri::AppHandle) -> Result<(), String> {
     log::info!("[add_track_to_playlist] Adding track {} to playlist {}", track_id, playlist_id);
 
@@ -169,7 +165,6 @@ pub async fn add_track_to_playlist(playlist_id: u64, track_id: u64, app: tauri::
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn remove_track_from_playlist(playlist_id: u64, track_id: u64, app: tauri::AppHandle) -> Result<(), String> {
     log::info!("[remove_track_from_playlist] Removing track {} from playlist {}", track_id, playlist_id);
 
@@ -204,7 +199,6 @@ pub struct CreatedPlaylist {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn create_playlist(title: String, sharing: String, track_id: u64, app: tauri::AppHandle) -> Result<CreatedPlaylist, String> {
     let sharing = match sharing.as_str() {
         "public" | "private" => sharing,
@@ -238,7 +232,6 @@ pub async fn create_playlist(title: String, sharing: String, track_id: u64, app:
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn delete_playlist(playlist_id: u64, app: tauri::AppHandle) -> Result<(), String> {
     log::info!("[delete_playlist] Deleting playlist {}", playlist_id);
 
@@ -253,7 +246,6 @@ pub async fn delete_playlist(playlist_id: u64, app: tauri::AppHandle) -> Result<
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn update_playlist(playlist_id: u64, title: String, sharing: Option<String>, track_ids: Vec<u64>, app: tauri::AppHandle) -> Result<(), String> {
     if let Some(value) = &sharing {
         if value != "public" && value != "private" {

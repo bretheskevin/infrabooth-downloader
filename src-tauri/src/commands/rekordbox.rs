@@ -208,7 +208,6 @@ pub(super) fn export_single_track(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn detect_rekordbox(manual_db_path: Option<String>) -> Result<RekordboxStatus, ErrorResponse> {
     let is_running = config::is_rekordbox_running();
     let manual_db_path = match confine_manual_db_path(manual_db_path) {
@@ -224,13 +223,11 @@ pub fn detect_rekordbox(manual_db_path: Option<String>) -> Result<RekordboxStatu
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn get_default_rekordbox_data_directory_parent(_app: tauri::AppHandle) -> Result<String, String> {
     config::default_rekordbox_data_directory_parent().map(|p| p.to_string_lossy().to_string())
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn export_to_rekordbox(
     tracks: Vec<ExportTrackRequest>, playlist_name: Option<String>, parent_folder_id: Option<String>, manual_db_path: Option<String>, app: tauri::AppHandle,
 ) -> Result<ExportResult, ErrorResponse> {
@@ -263,7 +260,6 @@ pub fn export_to_rekordbox(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn list_rekordbox_playlists(manual_db_path: Option<String>) -> Result<Vec<RekordboxPlaylistInfo>, ErrorResponse> {
     let rb_config = resolve_rekordbox_config(manual_db_path)?;
     let db = database::RekordboxDatabase::open(&rb_config).map_err(ErrorResponse::from)?;
@@ -288,7 +284,6 @@ pub fn list_rekordbox_playlists(manual_db_path: Option<String>) -> Result<Vec<Re
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn get_rekordbox_playlist_tree(manual_db_path: Option<String>) -> Result<Vec<RekordboxTreeNode>, ErrorResponse> {
     let rb_config = resolve_rekordbox_config(manual_db_path)?;
     let db = database::RekordboxDatabase::open(&rb_config).map_err(ErrorResponse::from)?;
@@ -296,7 +291,6 @@ pub fn get_rekordbox_playlist_tree(manual_db_path: Option<String>) -> Result<Vec
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn delete_rekordbox_playlist(playlist_id: String, manual_db_path: Option<String>, app: tauri::AppHandle) -> Result<(), ErrorResponse> {
     let ctx = RekordboxWriteContext::prepare(manual_db_path, &app)?;
 
@@ -322,20 +316,17 @@ pub fn delete_rekordbox_playlist(playlist_id: String, manual_db_path: Option<Str
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn quit_rekordbox() -> bool {
     config::quit_rekordbox()
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn list_rekordbox_backups(app: tauri::AppHandle) -> Result<Vec<BackupInfo>, ErrorResponse> {
     let app_data_dir = get_app_data_dir(&app).map_err(app_data_dir_error)?;
     backup::list_backups(&app_data_dir).map_err(ErrorResponse::from)
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn restore_rekordbox_backup(backup_path: String, manual_db_path: Option<String>, app: tauri::AppHandle) -> Result<(), ErrorResponse> {
     if config::is_rekordbox_running() {
         return Err(ErrorResponse::from(RekordboxError::RekordboxRunning));

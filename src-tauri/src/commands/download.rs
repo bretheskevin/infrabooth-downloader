@@ -37,7 +37,6 @@ pub struct DownloadRequest {
 /// 3. Embeds ID3 metadata (title, artist, album, track number, artwork)
 /// 4. Emits progress events throughout the process
 #[tauri::command]
-#[specta::specta]
 pub async fn download_track_full(request: DownloadRequest, app: tauri::AppHandle) -> Result<String, ErrorResponse> {
     let output_path = resolve_output_dir(&app, request.output_dir)?;
 
@@ -100,7 +99,6 @@ pub type QueueItemRequest = TrackCore;
 /// - `queue-complete`: Final results when queue finishes
 /// - `queue-cancelled`: When queue is cancelled by user
 #[tauri::command]
-#[specta::specta]
 pub async fn start_download_queue(
     request: StartQueueRequest, app: tauri::AppHandle, cancel_state: State<'_, CancellationState>,
     rate_limit_choice_state: State<'_, Arc<RateLimitChoiceState>>,
@@ -139,7 +137,6 @@ pub async fn start_download_queue(
 
 /// Cancel the current download queue.
 #[tauri::command]
-#[specta::specta]
 pub async fn cancel_download_queue(cancel_state: State<'_, CancellationState>) -> Result<(), ErrorResponse> {
     log::info!("[download] Cancelling download queue");
     cancel_state.cancel();
@@ -149,7 +146,6 @@ pub async fn cancel_download_queue(cancel_state: State<'_, CancellationState>) -
 
 /// Respond to a rate limit choice prompt during download.
 #[tauri::command]
-#[specta::specta]
 pub async fn respond_to_rate_limit_choice(choice: RateLimitChoice, rate_limit_choice_state: State<'_, Arc<RateLimitChoiceState>>) -> Result<(), ErrorResponse> {
     log::info!("[download] Rate limit choice received: {:?}", choice);
     rate_limit_choice_state.send_choice(choice);
@@ -168,7 +164,6 @@ fn resolve_output_dir(app: &tauri::AppHandle, output_dir: Option<String>) -> Res
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn scan_existing_tracks(output_dir: String, track_ids: Vec<String>) -> HashMap<String, String> {
     let dir = match confine_writable(Path::new(&output_dir)) {
         Ok(dir) if dir.exists() => dir,

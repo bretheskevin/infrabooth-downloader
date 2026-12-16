@@ -1,7 +1,7 @@
 import { getArtworkUrl } from '@/lib/soundcloud';
 
 interface PlaylistArtworkProps {
-  artworkUrl: string | null;
+  artworkUrl: string | null | undefined;
   title: string;
   size?: 'sm' | 'lg';
 }

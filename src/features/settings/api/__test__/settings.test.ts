@@ -29,9 +29,13 @@ describe('settings', () => {
 
       await checkWritePermission('/Users/test/Downloads');
 
-      expect(invoke).toHaveBeenCalledWith('check_write_permission', {
-        path: '/Users/test/Downloads',
-      });
+      expect(invoke).toHaveBeenCalledWith(
+        'check_write_permission',
+        {
+          path: '/Users/test/Downloads',
+        },
+        undefined,
+      );
     });
 
     it('returns true for writable directory', async () => {
@@ -63,7 +67,7 @@ describe('settings', () => {
 
       await getDefaultDownloadPath();
 
-      expect(invoke).toHaveBeenCalledWith('get_default_download_path');
+      expect(invoke).toHaveBeenCalledWith('get_default_download_path', undefined, undefined);
     });
 
     it('returns the default downloads path', async () => {
@@ -81,9 +85,13 @@ describe('settings', () => {
 
       await validateDownloadPath('/Users/test/Downloads');
 
-      expect(invoke).toHaveBeenCalledWith('validate_download_path', {
-        path: '/Users/test/Downloads',
-      });
+      expect(invoke).toHaveBeenCalledWith(
+        'validate_download_path',
+        {
+          path: '/Users/test/Downloads',
+        },
+        undefined,
+      );
     });
 
     it('returns true for valid directory', async () => {

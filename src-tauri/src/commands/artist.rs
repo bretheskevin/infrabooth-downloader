@@ -10,7 +10,6 @@ use crate::services::storage::AuthState;
 use super::get_optional_auth_and_cid;
 
 #[tauri::command]
-#[specta::specta]
 pub async fn resolve_user(app: tauri::AppHandle, permalink: String) -> Result<ArtistProfile, String> {
     let (token, client_id) = get_optional_auth_and_cid(&app).await?;
 
@@ -18,7 +17,6 @@ pub async fn resolve_user(app: tauri::AppHandle, permalink: String) -> Result<Ar
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn resolve_soundcloud_link(app: tauri::AppHandle, url: String) -> Result<ResolvedLink, String> {
     let (token, client_id) = get_optional_auth_and_cid(&app).await?;
 
@@ -26,7 +24,6 @@ pub async fn resolve_soundcloud_link(app: tauri::AppHandle, url: String) -> Resu
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_artist_profile(app: tauri::AppHandle, artist_id: u64) -> Result<ArtistProfile, String> {
     let (token, client_id) = get_optional_auth_and_cid(&app).await?;
 
@@ -34,7 +31,6 @@ pub async fn get_artist_profile(app: tauri::AppHandle, artist_id: u64) -> Result
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_all_artist_tracks(app: tauri::AppHandle, artist_id: u64, sort: SortOption) -> Result<Vec<TrackInfo>, String> {
     let datadome = app.state::<AuthState>().get_datadome();
     let (token, client_id) = get_optional_auth_and_cid(&app).await?;
@@ -45,7 +41,6 @@ pub async fn get_all_artist_tracks(app: tauri::AppHandle, artist_id: u64, sort: 
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_artist_liked_tracks(app: tauri::AppHandle, artist_id: u64) -> Result<Vec<TrackInfo>, String> {
     let datadome = app.state::<AuthState>().get_datadome();
     let (token, client_id) = get_optional_auth_and_cid(&app).await?;
@@ -56,7 +51,6 @@ pub async fn get_artist_liked_tracks(app: tauri::AppHandle, artist_id: u64) -> R
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_artist_followers(app: tauri::AppHandle, artist_id: u64) -> Result<Vec<ArtistProfile>, String> {
     let datadome = app.state::<AuthState>().get_datadome();
     let (token, client_id) = get_optional_auth_and_cid(&app).await?;
@@ -67,7 +61,6 @@ pub async fn get_artist_followers(app: tauri::AppHandle, artist_id: u64) -> Resu
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_artist_followings(app: tauri::AppHandle, artist_id: u64) -> Result<Vec<ArtistProfile>, String> {
     let datadome = app.state::<AuthState>().get_datadome();
     let (token, client_id) = get_optional_auth_and_cid(&app).await?;
@@ -78,7 +71,6 @@ pub async fn get_artist_followings(app: tauri::AppHandle, artist_id: u64) -> Res
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_artist_playlists(app: tauri::AppHandle, artist_id: u64) -> Result<Vec<ArtistPlaylist>, String> {
     let datadome = app.state::<AuthState>().get_datadome();
     let (token, client_id) = get_optional_auth_and_cid(&app).await?;
@@ -88,7 +80,6 @@ pub async fn get_artist_playlists(app: tauri::AppHandle, artist_id: u64) -> Resu
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_artist_albums(app: tauri::AppHandle, artist_id: u64) -> Result<Vec<ArtistPlaylist>, String> {
     let datadome = app.state::<AuthState>().get_datadome();
     let (token, client_id) = get_optional_auth_and_cid(&app).await?;

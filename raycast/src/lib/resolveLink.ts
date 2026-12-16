@@ -37,7 +37,7 @@ export function mapResolvedLink(json: ResolvedLinkJson): ResolvedLink {
       ownerId: playlist.user.id,
       title: playlist.title,
       owner: playlist.user.username,
-      artworkUrl: playlist.artwork_url,
+      artworkUrl: playlist.artwork_url ?? null,
       trackCount: playlist.track_count,
       tracks: playlist.tracks,
       secretToken: playlist.secret_token ?? null,

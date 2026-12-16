@@ -13,7 +13,6 @@ use crate::services::playlist;
 use crate::services::playlist::TrackInfo;
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_library_playlists(app: tauri::AppHandle) -> Result<Vec<LibraryPlaylist>, String> {
     let cache = app.state::<LibraryCache>();
 
@@ -43,7 +42,6 @@ pub async fn get_library_playlists(app: tauri::AppHandle) -> Result<Vec<LibraryP
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn clear_library_cache(app: tauri::AppHandle) -> Result<(), String> {
     log::info!("[clear_library_cache] Clearing library cache");
     app.state::<LibraryCache>().clear();
@@ -51,14 +49,12 @@ pub async fn clear_library_cache(app: tauri::AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn remove_playlist_from_library_cache(playlist_id: u64, app: tauri::AppHandle) -> Result<(), String> {
     log::info!("[remove_playlist_from_library_cache] Removing playlist {} from cache", playlist_id);
     app.state::<LibraryCache>().remove_playlist(playlist_id)
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn resolve_library_artwork(playlist_id: u64, secret_token: Option<String>, app: tauri::AppHandle) -> Result<Option<String>, String> {
     if let Some(cached) = app.state::<LibraryCache>().get_artwork(playlist_id) {
         return Ok(cached);
@@ -73,7 +69,6 @@ pub async fn resolve_library_artwork(playlist_id: u64, secret_token: Option<Stri
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_owned_playlists_for_track(track_id: u64, app: tauri::AppHandle) -> Result<Vec<PlaylistForTrackPicker>, String> {
     let (token, cid) = super::require_auth_and_cid(&app).await?;
     let cache = app.state::<LibraryCache>();
@@ -90,7 +85,6 @@ pub async fn get_owned_playlists_for_track(track_id: u64, app: tauri::AppHandle)
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_playlist_tracks(playlist_id: u64, secret_token: Option<String>, app: tauri::AppHandle) -> Result<Vec<TrackInfo>, String> {
     let (token, _cid) = super::get_optional_auth_and_cid(&app).await?;
 
@@ -102,7 +96,6 @@ pub async fn get_playlist_tracks(playlist_id: u64, secret_token: Option<String>,
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_liked_tracks(app: tauri::AppHandle) -> Result<Vec<TrackInfo>, String> {
     let user_id = super::require_user_id(&app)?;
     let emitter = events::make_batch_emitter(&app, events::LIKED_TRACKS_BATCH, user_id);
@@ -138,7 +131,6 @@ where
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn clear_liked_tracks_cache(app: tauri::AppHandle) -> Result<(), String> {
     log::info!("[clear_liked_tracks_cache] Clearing liked tracks cache");
     app.state::<LikedTracksCache>().clear();

@@ -4,7 +4,6 @@ use crate::commands::require_auth_and_cid;
 use crate::services::selections::{fetch_selections, Selection, SelectionCache};
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_selections(app: AppHandle) -> Result<Vec<Selection>, String> {
     let cache = app.state::<SelectionCache>();
     if let Some(cached) = cache.get() {

@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils';
 import { useArtistProfileStore } from '@/features/artist-profile/store';
 
 interface ArtistLinkProps {
-  userId: number | null;
+  userId: number | null | undefined;
   username: string;
   className?: string;
 }

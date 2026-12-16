@@ -170,7 +170,6 @@ async fn resolve_track_sources(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn export_playlist_to_rekordbox(
     tracks: Vec<TrackCore>, playlist_name: String, parent_folder_id: Option<String>, max_concurrent: u32, manual_db_path: Option<String>,
     app: tauri::AppHandle, cancel_state: State<'_, RekordboxExportCancellation>,
@@ -291,7 +290,6 @@ pub async fn export_playlist_to_rekordbox(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn cancel_rekordbox_export(cancel_state: State<'_, RekordboxExportCancellation>) -> Result<(), ErrorResponse> {
     log::info!("[rekordbox-export] Cancelling export");
     cancel_state.cancel();

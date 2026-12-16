@@ -10,9 +10,9 @@ export function toPlaybackItem(embed: MessageTrackEmbed): PlaybackItem {
     title: embed.title,
     artist: embed.artist,
     artistId: embed.artist_id,
-    artworkUrl: embed.artwork_url,
+    artworkUrl: embed.artwork_url ?? null,
     durationMs: embed.duration_ms,
-    waveformUrl: embed.waveform_url,
+    waveformUrl: embed.waveform_url ?? null,
   };
 }
 

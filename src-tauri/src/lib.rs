@@ -51,8 +51,8 @@ use services::events::{
 use services::queue::{QueueCancelledEvent, QueueCompleteEvent, QueueProgressEvent};
 use services::rekordbox::models::RekordboxExportProgressEvent;
 #[cfg(debug_assertions)]
-use specta_typescript::{BigIntExportBehavior, Typescript};
-use tauri_specta::{collect_commands, collect_events, Builder};
+use specta_typescript::Typescript;
+use tauri_specta::{collect_commands, collect_events, Builder, ErrorHandlingMode};
 
 static PANIC_HOOK_INIT: Once = Once::new();
 
@@ -132,6 +132,9 @@ fn get_crash_log_path() -> Result<std::path::PathBuf, String> {
 pub fn run() {
     install_panic_hook();
     let builder = Builder::<tauri::Wry>::new()
+        .dangerously_cast_bigints_to_number()
+        .disable_serde_phases()
+        .error_handling(ErrorHandlingMode::Result)
         .events(collect_events![
             DownloadProgressEvent,
             QueueProgressEvent,
@@ -270,9 +273,7 @@ pub fn run() {
 
     // Export TypeScript bindings in debug mode
     #[cfg(debug_assertions)]
-    builder
-        .export(Typescript::default().bigint(BigIntExportBehavior::Number).header("// @ts-nocheck"), "../src/bindings.ts")
-        .expect("Failed to export typescript bindings");
+    builder.export(Typescript::default().header("// @ts-nocheck"), "../src/bindings.ts").expect("Failed to export typescript bindings");
 
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -298,7 +299,7 @@ pub fn run() {
         .manage(services::raycast::LocalApiState::default())
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
-            builder.mount_events(app);
+            builder.mount_events(app)?;
             services::auth_recovery::init(app.handle().clone());
 
             let seen_path = commands::new_tracks::seen_state_path(app.handle());

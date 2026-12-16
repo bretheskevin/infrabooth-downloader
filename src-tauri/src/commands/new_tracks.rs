@@ -10,7 +10,6 @@ pub fn seen_state_path(app: &tauri::AppHandle) -> std::path::PathBuf {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_followed_artists(app: tauri::AppHandle, force_refresh: bool) -> Result<Vec<FollowedArtist>, String> {
     log::info!("[new-tracks] get_followed_artists called (force_refresh={})", force_refresh);
     let cache = app.state::<NewTracksCache>();
@@ -137,13 +136,11 @@ async fn get_cached_or_fetch_stream<T: Clone>(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_artist_activity(app: tauri::AppHandle, artist_id: u64) -> Result<Vec<ActivityItem>, String> {
     get_cached_or_fetch_stream(&app, |cache| cache.get_activity(artist_id), |data| data.tracks.get(&artist_id).cloned().unwrap_or_default()).await
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_artist_releases(app: tauri::AppHandle, artist_id: u64) -> Result<Vec<ReleaseActivityItem>, String> {
     let mut stream_releases =
         get_cached_or_fetch_stream(&app, |cache| cache.get_releases(artist_id), |data| data.releases.get(&artist_id).cloned().unwrap_or_default()).await?;
@@ -172,7 +169,6 @@ async fn persist_seen_state(app: &tauri::AppHandle, artist_id: u64, update: impl
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn mark_artist_seen(app: tauri::AppHandle, artist_id: u64) -> Result<(), String> {
     persist_seen_state(&app, artist_id, |seen, cache, id, now| {
         seen.mark_track_seen(id, now);
@@ -182,7 +178,6 @@ pub async fn mark_artist_seen(app: tauri::AppHandle, artist_id: u64) -> Result<(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn mark_artist_releases_seen(app: tauri::AppHandle, artist_id: u64) -> Result<(), String> {
     persist_seen_state(&app, artist_id, |seen, cache, id, now| {
         seen.mark_release_seen(id, now);

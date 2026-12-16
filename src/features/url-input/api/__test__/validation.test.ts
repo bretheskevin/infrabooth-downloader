@@ -18,7 +18,7 @@ describe('validateUrl', () => {
 
     const result = await validateUrl('https://soundcloud.com/user/sets/playlist');
 
-    expect(invoke).toHaveBeenCalledWith('validate_soundcloud_url', { url: 'https://soundcloud.com/user/sets/playlist' });
+    expect(invoke).toHaveBeenCalledWith('validate_soundcloud_url', { url: 'https://soundcloud.com/user/sets/playlist' }, undefined);
     expect(result).toEqual(mockResult);
   });
 

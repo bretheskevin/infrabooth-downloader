@@ -40,7 +40,7 @@ export function ReleaseTracklistView({ artist, release, onBackToReleases, onBack
         trackId: info.id,
         title: info.title,
         artist: info.user.username,
-        artworkUrl: info.artwork_url,
+        artworkUrl: info.artwork_url ?? null,
         permalinkUrl: info.permalink_url,
       }
     : undefined;

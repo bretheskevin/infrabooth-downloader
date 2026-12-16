@@ -3,7 +3,6 @@ use crate::services::client_id;
 use crate::services::search::{self, PlaylistSearchResponse, SearchResponse, UserSearchResponse};
 
 #[tauri::command]
-#[specta::specta]
 pub async fn search_tracks(query: String, limit: u32, offset: u32) -> Result<SearchResponse, ErrorResponse> {
     let client_id = client_id::get_client_id().await.map_err(ErrorResponse::from)?;
 
@@ -11,7 +10,6 @@ pub async fn search_tracks(query: String, limit: u32, offset: u32) -> Result<Sea
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn search_users(query: String, limit: u32, offset: u32) -> Result<UserSearchResponse, ErrorResponse> {
     let client_id = client_id::get_client_id().await.map_err(ErrorResponse::from)?;
 
@@ -19,7 +17,6 @@ pub async fn search_users(query: String, limit: u32, offset: u32) -> Result<User
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn search_playlists(query: String, limit: u32, offset: u32) -> Result<PlaylistSearchResponse, ErrorResponse> {
     let client_id = client_id::get_client_id().await.map_err(ErrorResponse::from)?;
 
@@ -27,7 +24,6 @@ pub async fn search_playlists(query: String, limit: u32, offset: u32) -> Result<
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn search_albums(query: String, limit: u32, offset: u32) -> Result<PlaylistSearchResponse, ErrorResponse> {
     let client_id = client_id::get_client_id().await.map_err(ErrorResponse::from)?;
 
