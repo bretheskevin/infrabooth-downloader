@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", ":automergeMinor", ":automergeDigest", ":semanticCommits"],
-  "baseBranches": ["main"],
+  "baseBranchPatterns": ["main"],
   "timezone": "Europe/Paris",
   "schedule": ["before 9am on monday"],
   "labels": ["dependencies"],
@@ -10,7 +10,7 @@
   "packageRules": [
     {
       "description": "Group Tauri core packages (template drift check runs on these PRs)",
-      "matchPackagePatterns": ["^@tauri-apps/cli$", "^@tauri-apps/api$", "^tauri$", "^tauri-build$"],
+      "matchPackageNames": ["@tauri-apps/cli", "@tauri-apps/api", "tauri", "tauri-build"],
       "matchManagers": ["npm", "cargo"],
       "groupName": "tauri core",
       "automerge": false
