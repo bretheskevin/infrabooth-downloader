@@ -112,3 +112,8 @@ vi.mock('@tauri-apps/plugin-os', () => ({
   version: vi.fn().mockReturnValue('15.4'),
   arch: vi.fn().mockReturnValue('aarch64'),
 }));
+
+// jsdom has no AnimationEvent, so React listens for the prefixed webkitAnimationEnd instead of animationend.
+if (!('AnimationEvent' in window)) {
+  Object.defineProperty(window, 'AnimationEvent', { writable: true, value: class AnimationEvent extends Event {} });
+}
