@@ -88,7 +88,7 @@ export default function TrackRow({ track, state, language, onPlay, onQueue, onDo
           swipeX === 0 && 'transition-transform',
         )}
       >
-        <div className={cn('relative w-10 h-10 flex-shrink-0 rounded overflow-hidden', isCurrent && 'ring-2 ring-primary')}>
+        <div className={cn('relative w-10 h-10 shrink-0 rounded overflow-hidden', isCurrent && 'ring-2 ring-primary')}>
           {artworkUrl ? (
             <img src={artworkUrl} alt="" className="w-full h-full object-cover" />
           ) : (
@@ -101,7 +101,7 @@ export default function TrackRow({ track, state, language, onPlay, onQueue, onDo
           )}
         </div>
         <TrackRowCore title={track.title} artist={track.artist} isCurrent={isCurrent} />
-        <div className="flex flex-shrink-0 items-center">
+        <div className="flex shrink-0 items-center">
           <Button
             variant="ghost"
             size="icon"

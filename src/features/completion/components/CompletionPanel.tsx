@@ -65,7 +65,7 @@ export function CompletionPanel({
     <Card
       ref={panelRef}
       tabIndex={-1}
-      className="animate-in fade-in slide-in-from-bottom-4 duration-300 motion-reduce:animate-none border-border/50 bg-card/80 backdrop-blur-sm"
+      className="animate-in fade-in slide-in-from-bottom-4 duration-300 motion-reduce:animate-none border-border/50 bg-card/80 backdrop-blur-xs"
       role="status"
       aria-live="polite"
       aria-label={t('completion.tracksDownloaded', {

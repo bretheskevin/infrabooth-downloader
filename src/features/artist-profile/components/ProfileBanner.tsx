@@ -21,9 +21,9 @@ export function ProfileBanner({ isLoading, bannerUrl, avatarUrl, username, perma
   const { handleCopyLink, handleOpenInBrowser } = useLinkActions(permalinkUrl ?? '');
 
   const badge = (
-    <div className="flex items-center gap-2.5 backdrop-blur-sm bg-black/50 rounded-lg px-4 py-1.5 ml-3 cursor-default">
+    <div className="flex items-center gap-2.5 backdrop-blur-xs bg-black/50 rounded-lg px-4 py-1.5 ml-3 cursor-default">
       <ArtistAvatarImage avatarUrl={avatarUrl} username={username} className="w-9 h-9 ring-2 ring-white/20 shrink-0" />
-      <h2 className="text-sm font-bold text-white truncate drop-shadow-sm max-w-56">{username}</h2>
+      <h2 className="text-sm font-bold text-white truncate drop-shadow-xs max-w-56">{username}</h2>
       {permalinkUrl && (
         <Menu variant="dropdown">
           <MenuTrigger asChild>
@@ -61,7 +61,7 @@ export function ProfileBanner({ isLoading, bannerUrl, avatarUrl, username, perma
       {isLoading ? (
         <Skeleton className="h-24 w-full rounded-lg" />
       ) : (
-        <div className="relative h-24 rounded-lg overflow-hidden bg-gradient-to-br from-primary/20 via-primary/10 to-muted">
+        <div className="relative h-24 rounded-lg overflow-hidden bg-linear-to-br from-primary/20 via-primary/10 to-muted">
           {bannerUrl && <img src={bannerUrl} alt="" loading="lazy" className="w-full h-full object-cover" />}
           <div className="absolute inset-0 flex items-center">
             {permalinkUrl ? (

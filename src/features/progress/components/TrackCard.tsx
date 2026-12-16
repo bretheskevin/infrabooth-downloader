@@ -31,11 +31,11 @@ export const TrackCard = memo(function TrackCard({ track, isCurrentTrack, isInit
 
   const showInitializing = isInitializing && track.status === 'pending';
 
-  const statusBadge = <TrackStatusBadge status={track.status} error={track.error} className="flex-shrink-0" />;
+  const statusBadge = <TrackStatusBadge status={track.status} error={track.error} className="shrink-0" />;
 
   const initializingBadge = (
-    <div role="status" aria-live="polite" className="flex items-center gap-1.5 flex-shrink-0">
-      <Loader2 role="img" aria-label={t('download.startingDownload')} className="h-4 w-4 flex-shrink-0 text-primary animate-spin" />
+    <div role="status" aria-live="polite" className="flex items-center gap-1.5 shrink-0">
+      <Loader2 role="img" aria-label={t('download.startingDownload')} className="h-4 w-4 shrink-0 text-primary animate-spin" />
       <span className="text-xs font-medium text-primary">{t('download.startingDownload')}</span>
     </div>
   );
@@ -73,7 +73,7 @@ export const TrackCard = memo(function TrackCard({ track, isCurrentTrack, isInit
         !isActive && !showInitializing && isCurrentTrack && 'bg-primary/5',
       )}
     >
-      <Avatar className="h-12 w-12 rounded-lg flex-shrink-0 shadow-sm">
+      <Avatar className="h-12 w-12 rounded-lg shrink-0 shadow-xs">
         {track.artworkUrl ? (
           <AvatarImage src={track.artworkUrl} alt={track.title} className="rounded-lg object-cover" loading="lazy" />
         ) : null}
@@ -113,7 +113,7 @@ export const TrackCard = memo(function TrackCard({ track, isCurrentTrack, isInit
         )}
       </div>
 
-      <div className="flex-shrink-0">{renderStatusBadge()}</div>
+      <div className="shrink-0">{renderStatusBadge()}</div>
     </div>
   );
 });

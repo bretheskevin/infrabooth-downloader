@@ -56,7 +56,7 @@ export function DownloadBar({ onDownload, isDownloading = false }: DownloadBarPr
                 'flex items-center gap-2.5 flex-1 min-w-0 text-left px-2 py-1.5 -ml-2 rounded-lg',
                 'hover:bg-secondary transition-colors',
                 'disabled:opacity-50 disabled:cursor-not-allowed',
-                'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
               )}
               aria-label={t('settings.selectFolder')}
               data-testid="folder-selector"
@@ -83,7 +83,7 @@ export function DownloadBar({ onDownload, isDownloading = false }: DownloadBarPr
           onClick={handleDownloadClick}
           disabled={isDownloading || !currentPath}
           size="lg"
-          className="shrink-0 gap-2 rounded-xl px-6 shadow-sm hover:shadow-md transition-all"
+          className="shrink-0 gap-2 rounded-xl px-6 shadow-xs hover:shadow-md transition-all"
           data-testid="download-button"
         >
           {isDownloading ? (

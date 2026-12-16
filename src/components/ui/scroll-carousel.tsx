@@ -46,7 +46,7 @@ export function ScrollCarousel({
           size="icon"
           onClick={() => scroll('left')}
           aria-label={ariaLabelLeft}
-          className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-background/80 backdrop-blur-sm rounded-full h-7 w-7 shadow-md opacity-0 group-hover:opacity-100 transition-opacity -translate-x-1/2"
+          className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-background/80 backdrop-blur-xs rounded-full h-7 w-7 shadow-md opacity-0 group-hover:opacity-100 transition-opacity -translate-x-1/2"
         >
           <ChevronLeft className="h-4 w-4" />
         </Button>
@@ -60,7 +60,7 @@ export function ScrollCarousel({
           size="icon"
           onClick={() => scroll('right')}
           aria-label={ariaLabelRight}
-          className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-background/80 backdrop-blur-sm rounded-full h-7 w-7 shadow-md opacity-0 group-hover:opacity-100 transition-opacity translate-x-1/2"
+          className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-background/80 backdrop-blur-xs rounded-full h-7 w-7 shadow-md opacity-0 group-hover:opacity-100 transition-opacity translate-x-1/2"
         >
           <ChevronRight className="h-4 w-4" />
         </Button>

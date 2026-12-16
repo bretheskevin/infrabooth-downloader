@@ -36,7 +36,7 @@ export function LibraryPlaylistItem({ playlist, onOpenDetail, onDownload, isDown
     >
       <button
         type="button"
-        className="absolute inset-0 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        className="absolute inset-0 rounded-md focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
         onClick={onOpenDetail}
         aria-label={playlist.title}
       />
@@ -53,7 +53,7 @@ export function LibraryPlaylistItem({ playlist, onOpenDetail, onDownload, isDown
           />
         }
       >
-        <span className={cn('text-xs text-muted-foreground flex-shrink-0', isWidescreen && 'tabular-nums')}>
+        <span className={cn('text-xs text-muted-foreground shrink-0', isWidescreen && 'tabular-nums')}>
           {t('download.trackCount', { count: playlist.track_count })}
         </span>
         {isDownloadEnabled && (

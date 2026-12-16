@@ -18,7 +18,7 @@ export function ReleaseListRow({ item, onClick }: ReleaseListRowProps) {
     <button
       type="button"
       onClick={onClick}
-      className="group flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+      className="group flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
     >
       <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md bg-muted">
         <ReleaseArtwork artworkUrl={artworkUrl} title={item.release.title} fallbackClassName="text-lg" />

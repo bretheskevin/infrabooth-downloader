@@ -10,7 +10,7 @@ interface ArtworkThumbnailProps {
 
 export function ArtworkThumbnail({ src, alt, testIdPrefix, className }: ArtworkThumbnailProps) {
   return (
-    <div className={cn('flex-shrink-0', className)}>
+    <div className={cn('shrink-0', className)}>
       {src ? (
         <img src={src} alt={alt} className="w-20 h-20 rounded-xl object-cover" data-testid={`${testIdPrefix}-artwork`} />
       ) : (

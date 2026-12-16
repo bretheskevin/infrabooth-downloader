@@ -27,7 +27,7 @@ describe('AuthPrompt', () => {
     const overlay = screen.getByText('Sign in to download').parentElement;
     expect(overlay).toHaveClass('absolute');
     expect(overlay).toHaveClass('inset-0');
-    expect(overlay).toHaveClass('backdrop-blur-sm');
+    expect(overlay).toHaveClass('backdrop-blur-xs');
   });
 
   it('should have semi-transparent background', () => {

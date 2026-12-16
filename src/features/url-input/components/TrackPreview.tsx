@@ -16,7 +16,7 @@ export function TrackPreview({ track, onDownload, isDownloading }: TrackPreviewP
   const { t } = useTranslation();
 
   return (
-    <Card className="mt-6 card-hover border-border/50 bg-card/80 backdrop-blur-sm" data-testid="track-preview">
+    <Card className="mt-6 card-hover border-border/50 bg-card/80 backdrop-blur-xs" data-testid="track-preview">
       <CardContent className="p-5 space-y-5">
         <div className="flex items-center gap-5">
           <ArtworkThumbnail src={track.artwork_url} alt={track.title} testIdPrefix="track" className="shadow-elevated" />

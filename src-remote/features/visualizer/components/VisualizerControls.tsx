@@ -50,7 +50,7 @@ export default function VisualizerControls({ settings, language, onChange, onExi
   return (
     <div
       onPointerDown={handlePointerDown}
-      className="absolute inset-x-0 top-0 flex flex-col gap-3 bg-gradient-to-b from-black/80 to-transparent p-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))] animate-in fade-in"
+      className="absolute inset-x-0 top-0 flex flex-col gap-3 bg-linear-to-b from-black/80 to-transparent p-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))] animate-in fade-in"
     >
       <div className="flex items-center justify-between">
         <p className="text-sm font-semibold">{t('visualizer', language)}</p>

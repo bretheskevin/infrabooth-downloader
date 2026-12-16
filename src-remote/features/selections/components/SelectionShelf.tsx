@@ -23,7 +23,7 @@ export default function SelectionShelf({ title, selections, language, onSelect }
               key={sel.id}
               type="button"
               onClick={() => onSelect(sel)}
-              className="flex-shrink-0 w-36 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="shrink-0 w-36 text-left rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
               {src ? (
                 <img src={src} alt={sel.title} className="w-36 h-36 rounded-lg object-cover" />

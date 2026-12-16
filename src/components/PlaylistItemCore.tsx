@@ -20,7 +20,7 @@ export function PlaylistItemCore({
 }: PlaylistItemCoreProps) {
   return (
     <>
-      <div className="flex-shrink-0">
+      <div className="shrink-0">
         {artworkUrl ? (
           <img src={artworkUrl} alt={title} className={cn('object-cover', artworkClassName)} />
         ) : (

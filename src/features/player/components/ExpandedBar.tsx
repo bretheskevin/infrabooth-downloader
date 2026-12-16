@@ -63,7 +63,7 @@ export function ExpandedBar() {
 
       <div className="relative z-10 flex items-center gap-3 px-4 pb-3.5 pt-1">
         <div className="flex items-center gap-3 flex-1 min-w-0">
-          <div className="h-8 w-8 rounded-md bg-secondary flex-shrink-0 overflow-hidden">
+          <div className="h-8 w-8 rounded-md bg-secondary shrink-0 overflow-hidden">
             {currentTrack.artworkUrl && (
               <img src={getArtworkUrl(currentTrack.artworkUrl) ?? undefined} alt="" className="h-full w-full object-cover" />
             )}
@@ -73,7 +73,7 @@ export function ExpandedBar() {
             {(() => {
               const artistContent = (
                 <span className="flex items-center gap-1 min-w-0">
-                  {likeState?.isLiked && <Heart className="h-2.5 w-2.5 flex-shrink-0 fill-primary text-primary" aria-hidden="true" />}
+                  {likeState?.isLiked && <Heart className="h-2.5 w-2.5 shrink-0 fill-primary text-primary" aria-hidden="true" />}
                   <span className="truncate">{currentTrack.artist}</span>
                 </span>
               );

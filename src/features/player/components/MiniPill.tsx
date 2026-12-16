@@ -59,7 +59,7 @@ export function MiniPill() {
             disabled={!canInteract}
             aria-label={t('player.expand')}
           >
-            <div className="relative h-9 w-9 flex-shrink-0">
+            <div className="relative h-9 w-9 shrink-0">
               <div className="h-9 w-9 rounded-full bg-primary-foreground/20 overflow-hidden">
                 {currentTrack.artworkUrl && (
                   <img src={getArtworkUrl(currentTrack.artworkUrl) ?? undefined} alt="" className="h-full w-full object-cover" />

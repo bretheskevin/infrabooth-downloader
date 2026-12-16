@@ -11,48 +11,18 @@ describe('Story 1.2 - Tailwind CSS Configuration', () => {
       expect(packageJson.devDependencies).toHaveProperty('tailwindcss');
     });
 
-    it('should have postcss as a dev dependency', () => {
-      const packageJson = JSON.parse(readFileSync(resolve(rootDir, 'package.json'), 'utf-8'));
-      expect(packageJson.devDependencies).toHaveProperty('postcss');
+    it('should build both apps with the Tailwind Vite plugin', () => {
+      for (const config of ['vite.config.ts', 'vite.remote.config.ts']) {
+        expect(readFileSync(resolve(rootDir, config), 'utf-8')).toContain('tailwindcss()');
+      }
     });
 
-    it('should have autoprefixer as a dev dependency', () => {
-      const packageJson = JSON.parse(readFileSync(resolve(rootDir, 'package.json'), 'utf-8'));
-      expect(packageJson.devDependencies).toHaveProperty('autoprefixer');
-    });
-
-    it('should have tailwind.config.js with correct content paths', async () => {
-      // Check for tailwind.config.js or tailwind.config.ts
-      const jsConfig = resolve(rootDir, 'tailwind.config.js');
-      const tsConfig = resolve(rootDir, 'tailwind.config.ts');
-
-      expect(existsSync(jsConfig) || existsSync(tsConfig)).toBe(true);
-
-      // Dynamic import to check content configuration
-      const configPath = existsSync(tsConfig) ? tsConfig : jsConfig;
-      const config = await import(configPath);
-      const configObj = config.default || config;
-
-      expect(configObj.content).toBeDefined();
-      expect(configObj.content).toContain('./index.html');
-      expect(configObj.content.some((p: string) => p.includes('src/**/*.{ts,tsx}'))).toBe(true);
-    });
-
-    it('should have postcss.config.js with tailwindcss and autoprefixer plugins', async () => {
-      const jsConfig = resolve(rootDir, 'postcss.config.js');
-      const mjsConfig = resolve(rootDir, 'postcss.config.mjs');
-
-      expect(existsSync(jsConfig) || existsSync(mjsConfig)).toBe(true);
-    });
-
-    it('should have src/index.css with Tailwind directives', () => {
-      const indexCss = resolve(rootDir, 'src/index.css');
-      expect(existsSync(indexCss)).toBe(true);
-
-      const cssContent = readFileSync(indexCss, 'utf-8');
-      expect(cssContent).toContain('@tailwind base');
-      expect(cssContent).toContain('@tailwind components');
-      expect(cssContent).toContain('@tailwind utilities');
+    it('should import Tailwind and the shared theme in both stylesheets', () => {
+      for (const stylesheet of ['src/index.css', 'src-remote/index.css']) {
+        const css = readFileSync(resolve(rootDir, stylesheet), 'utf-8');
+        expect(css).toContain("@import 'tailwindcss'");
+        expect(css).toContain('styles/theme.css');
+      }
     });
   });
 
@@ -119,12 +89,9 @@ describe('Story 1.2 - Tailwind CSS Configuration', () => {
   });
 
   describe('Widescreen animations', () => {
-    it('should have animate-equalizer defined in theme.extend.animation', async () => {
-      const configPath = resolve(rootDir, 'tailwind.config.js');
-      const config = await import(configPath);
-      const configObj = config.default || config;
-      expect(configObj.theme.extend.animation).toHaveProperty('equalizer');
-      expect(configObj.theme.extend.animation.equalizer).toContain('equalizer-bar');
+    it('should have animate-equalizer defined in the theme', () => {
+      const theme = readFileSync(resolve(rootDir, 'src/styles/theme.css'), 'utf-8');
+      expect(theme).toMatch(/--animate-equalizer:\s*equalizer-bar/);
     });
   });
 

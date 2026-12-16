@@ -1,9 +1,11 @@
+@import 'tailwindcss' source(none);
+@import 'tw-animate-css';
 @import './styles/tokens.css';
+@import './styles/theme.css';
 @import './styles/base.css';
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@source '../index.html';
+@source './**/*.{ts,tsx}';
 
 @layer base {
   body {

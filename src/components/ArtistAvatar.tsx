@@ -20,7 +20,7 @@ export function ArtistAvatar({ artist, isSelected, onClick, hasNew }: ArtistAvat
       variant="ghost"
       onClick={onClick}
       aria-label={artist.username}
-      className="flex flex-col items-center gap-1.5 flex-shrink-0 w-16 h-auto p-0 hover:bg-transparent"
+      className="flex flex-col items-center gap-1.5 shrink-0 w-16 h-auto p-0 hover:bg-transparent"
     >
       <div className="relative">
         <ArtistAvatarImage

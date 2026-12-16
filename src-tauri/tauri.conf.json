@@ -55,7 +55,7 @@
     },
     "macOS": {
       "frameworks": [],
-      "minimumSystemVersion": "10.15",
+      "minimumSystemVersion": "13.3",
       "exceptionDomain": "",
       "signingIdentity": null,
       "providerShortName": null,

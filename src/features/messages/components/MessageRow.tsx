@@ -99,7 +99,7 @@ export function MessageRow({ message, currentUserId, otherUser, showHeader, trac
           {showHeader && (
             <div className="flex items-center gap-2 justify-end mb-1">
               <span className="text-[10px] text-muted-foreground">{timestamp}</span>
-              <Avatar className="h-7 w-7 flex-shrink-0">
+              <Avatar className="h-7 w-7 shrink-0">
                 <AvatarImage src={senderAvatar ?? undefined} alt={senderName} />
                 <AvatarFallback className="text-[10px]">{senderName.charAt(0).toUpperCase()}</AvatarFallback>
               </Avatar>
@@ -119,12 +119,12 @@ export function MessageRow({ message, currentUserId, otherUser, showHeader, trac
   return (
     <div className="flex gap-2.5 items-start">
       {showHeader ? (
-        <Avatar className="h-7 w-7 flex-shrink-0 mt-0.5">
+        <Avatar className="h-7 w-7 shrink-0 mt-0.5">
           <AvatarImage src={senderAvatar ?? undefined} alt={senderName} />
           <AvatarFallback className="text-[10px]">{senderName.charAt(0).toUpperCase()}</AvatarFallback>
         </Avatar>
       ) : (
-        <div className="w-7 flex-shrink-0" />
+        <div className="w-7 shrink-0" />
       )}
       <div className="min-w-0 max-w-[75%]">
         {showHeader && (

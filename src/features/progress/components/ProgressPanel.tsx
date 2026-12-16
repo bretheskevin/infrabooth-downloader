@@ -11,7 +11,7 @@ const GLASSMORPHISM_STYLES = [
   'dark:bg-card/90',
 ] as const;
 
-const TRANSPARENT_STYLES = ['bg-card/50', 'border border-border/20', 'shadow-sm'] as const;
+const TRANSPARENT_STYLES = ['bg-card/50', 'border border-border/20', 'shadow-xs'] as const;
 
 interface ProgressPanelProps {
   className?: string;

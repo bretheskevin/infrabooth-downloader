@@ -28,7 +28,7 @@ export function FailedTrackItem({ track, onRetry, isRetrying = false }: FailedTr
         <p className="truncate text-xs text-muted-foreground">{track.artist}</p>
         {track.error && (
           <div className="mt-1.5 flex items-start gap-1.5">
-            <AlertCircle className="h-3 w-3 mt-0.5 flex-shrink-0 text-destructive/70" aria-hidden="true" />
+            <AlertCircle className="h-3 w-3 mt-0.5 shrink-0 text-destructive/70" aria-hidden="true" />
             <div className="text-xs text-destructive/80">
               <p className="line-clamp-1">{getErrorDisplayMessage(track.error, t)}</p>
               {getErrorDetailMessage(track.error, t) && (
@@ -47,7 +47,7 @@ export function FailedTrackItem({ track, onRetry, isRetrying = false }: FailedTr
           disabled={isRetrying}
           aria-label={t('errors.retryTrack')}
           className={cn(
-            'h-7 w-7 p-0 opacity-0 transition-opacity flex-shrink-0 mt-0.5',
+            'h-7 w-7 p-0 opacity-0 transition-opacity shrink-0 mt-0.5',
             'group-hover:opacity-100 focus-visible:opacity-100',
             isRetrying && 'opacity-100',
           )}

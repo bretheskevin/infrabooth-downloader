@@ -23,14 +23,14 @@ export function ErrorPanelTrigger({ failedCount, onClick, isExpanded = false }: 
         'border border-warning/30 bg-warning/5',
         'dark:border-warning/20 dark:bg-warning/10',
         'transition-colors hover:bg-warning/10',
-        'focus-visible:outline-none focus-visible:ring-2',
+        'focus-visible:outline-hidden focus-visible:ring-2',
         'focus-visible:ring-ring focus-visible:ring-offset-2',
       )}
       aria-expanded={isExpanded}
       aria-controls="error-panel-content"
     >
       <div className="flex items-center gap-2.5">
-        <AlertTriangle className="h-4 w-4 flex-shrink-0 text-warning" aria-hidden="true" />
+        <AlertTriangle className="h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
         <span className="text-sm font-medium text-foreground">{t('completion.tracksNeedAttention', { count: failedCount })}</span>
       </div>
 

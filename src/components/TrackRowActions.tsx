@@ -161,7 +161,7 @@ export function TrackRowActionsDropdown({
   const closeMenu = useCallback(() => onDropdownMenuOpenChange(false), [onDropdownMenuOpenChange]);
 
   return (
-    <div className="flex-shrink-0 flex items-center justify-end gap-1 min-w-[32px]">
+    <div className="shrink-0 flex items-center justify-end gap-1 min-w-[32px]">
       {actionSlot}
       <Menu variant="dropdown" open={dropdownMenuOpen} onOpenChange={onDropdownMenuOpenChange}>
         <MenuTrigger asChild>

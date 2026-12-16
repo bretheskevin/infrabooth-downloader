@@ -57,7 +57,7 @@ export function EqualizerGraphPoint({ index, frequency, gain, x, y, disabled }: 
       aria-valuenow={gain}
       aria-valuetext={valueText}
       aria-disabled={disabled}
-      className="cursor-ns-resize outline-none"
+      className="cursor-ns-resize outline-hidden"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={() => setDragging(false)}
