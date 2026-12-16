@@ -104,7 +104,6 @@ describe('Story 1.2 - Tailwind CSS Configuration', () => {
       const tsconfigContent = readFileSync(tsconfigPath, 'utf-8');
 
       // tsconfig.json may have comments (JSONC format), so check content directly
-      expect(tsconfigContent).toContain('"baseUrl": "."');
       expect(tsconfigContent).toContain('"@/*"');
       expect(tsconfigContent).toContain('"./src/*"');
     });

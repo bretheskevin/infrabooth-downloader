@@ -25,6 +25,7 @@ const mockObserverInstances = new Map<Element, MockIntersectionObserverInstance>
 class MockIntersectionObserver implements IntersectionObserver {
   readonly root: Element | null = null;
   readonly rootMargin: string = '';
+  readonly scrollMargin: string = '';
   readonly thresholds: ReadonlyArray<number> = [];
   private callback: IntersectionObserverCallback;
   private elements: Set<Element> = new Set();

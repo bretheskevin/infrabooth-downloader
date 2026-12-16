@@ -7,6 +7,8 @@ import 'i18next';
 
 declare module 'i18next' {
   interface CustomTypeOptions {
+    // Helpers receive `t` as a plain (key, options?) function, which the strict check rejects
+    strictInterpolationChecks: false;
     // Allow any string as translation key to support dynamic key lookups
     // TypeScript autocomplete is provided by importing en.json directly in components
     returnNull: false;
@@ -15,13 +17,4 @@ declare module 'i18next' {
 
 // Export translation key types for components that want type-safe keys
 export type TranslationNamespace =
-  | 'app'
-  | 'auth'
-  | 'download'
-  | 'completion'
-  | 'errors'
-  | 'settings'
-  | 'progress'
-  | 'quality'
-  | 'update'
-  | 'accessibility';
+  'app' | 'auth' | 'download' | 'completion' | 'errors' | 'settings' | 'progress' | 'quality' | 'update' | 'accessibility';
