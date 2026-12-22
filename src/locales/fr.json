@@ -95,7 +95,7 @@
       "description": "Aucune session SoundCloud trouvée dans votre navigateur. Connectez-vous à SoundCloud, puis vérifiez à nouveau.",
       "step1": "Ouvrez SoundCloud dans votre navigateur",
       "step2": "Connectez-vous à votre compte",
-      "step3": "Revenez ici et cliquez sur « Vérifier à nouveau »",
+      "step3": "Revenez ici et cliquez sur « Vérifier à nouveau » (le navigateur peut mettre jusqu'à 30 secondes à enregistrer la session)",
       "openSoundcloud": "Ouvrir SoundCloud",
       "checkAgain": "Vérifier à nouveau",
       "appbound": {

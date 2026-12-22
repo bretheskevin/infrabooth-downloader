@@ -2,6 +2,7 @@ use crate::services::cookie::enumerate_profile_tokens;
 use crate::services::http::SOUNDCLOUD_URL;
 use crate::services::library::LibraryCache;
 use crate::services::oauth::verify_token;
+use crate::services::session_watcher::{self, WatchTarget};
 use crate::services::storage::{AuthState, CachedAuth};
 use futures::future::join_all;
 use log::{error, info, warn};
@@ -40,30 +41,34 @@ fn signed_out_payload(cookie_warning: Option<String>) -> AuthStatePayload {
 #[tauri::command]
 pub async fn check_auth(app: AppHandle, profile_key: Option<String>) -> Result<bool, String> {
     let state = app.state::<AuthState>();
+    let sign_outs = state.sign_out_count();
 
     // Hold the refresh guard across the full scan-verify-cache cycle.
     // Other callers wait here until the first one finishes.
     let _guard = state.lock_refresh().await;
-    check_auth_locked(&app, profile_key).await
+    check_auth_locked(&app, profile_key, sign_outs).await
 }
 
 /// Rescans browser cookies for the cached profile and emits `auth-reauth-needed`
-/// when no valid session comes out of it. Callers must hold `AuthState::lock_refresh()`.
-pub async fn rescan_or_request_reauth_locked(app: &AppHandle) -> Result<bool, String> {
-    let profile_key = app.state::<AuthState>().get_profile_key();
+/// when no valid session comes out of it. Same contract as `check_auth_locked`.
+pub async fn rescan_or_request_reauth_locked(app: &AppHandle, sign_outs: u64) -> Result<bool, String> {
+    let state = app.state::<AuthState>();
+    let profile_key = state.get_profile_key();
     info!("[auth] Rescanning browser cookies (profile key present: {})", profile_key.is_some());
-    let result = check_auth_locked(app, profile_key).await;
+    let result = check_auth_locked(app, profile_key, sign_outs).await;
     if let Err(e) = &result {
         error!("[auth] Cookie rescan failed: {}", e);
     }
-    if !matches!(result, Ok(true)) {
+    if !matches!(result, Ok(true)) && !state.signed_out_since(sign_outs) {
         warn!("[auth] No valid session after cookie rescan, emitting reauth-needed");
         let _ = app.emit(events::AUTH_REAUTH_NEEDED, ());
     }
     result
 }
 
-async fn check_auth_locked(app: &AppHandle, profile_key: Option<String>) -> Result<bool, String> {
+/// Callers must hold `AuthState::lock_refresh()`. `sign_outs` is the `AuthState::sign_out_count()` read
+/// when the operation started: `sign_out` does not wait for the lock, and its effect must win.
+pub async fn check_auth_locked(app: &AppHandle, profile_key: Option<String>, sign_outs: u64) -> Result<bool, String> {
     let state = app.state::<AuthState>();
 
     let scan = tokio::task::spawn_blocking(enumerate_profile_tokens).await.map_err(|e| e.to_string())?;
@@ -71,6 +76,11 @@ async fn check_auth_locked(app: &AppHandle, profile_key: Option<String>) -> Resu
     // Always store standalone datadome — needed for all API calls
     if let Some(ref dd) = scan.standalone_datadome {
         state.update_datadome(Some(dd.clone()));
+    }
+
+    if state.signed_out_since(sign_outs) {
+        info!("[auth] Signed out before the cookie scan ended, ignoring the result");
+        return Ok(false);
     }
 
     if scan.profiles.is_empty() {
@@ -102,8 +112,15 @@ async fn check_auth_locked(app: &AppHandle, profile_key: Option<String>) -> Resu
     let chosen_oauth = chosen.oauth_token.clone();
     let profiles_len = scan.profiles.len();
 
-    match verify_token(&chosen_oauth).await {
+    let verified = verify_token(&chosen_oauth).await;
+    if state.signed_out_since(sign_outs) {
+        info!("[auth] Signed out while verifying {}, ignoring the result", chosen_key);
+        return Ok(false);
+    }
+
+    match verified {
         Ok(profile) => {
+            state.next_watch_generation();
             state.set(CachedAuth { oauth_token: chosen_oauth, user_id: profile.id, profile_key: Some(chosen_key.clone()) });
             let _ = app.emit(
                 events::AUTH_STATE_CHANGED,
@@ -121,6 +138,7 @@ async fn check_auth_locked(app: &AppHandle, profile_key: Option<String>) -> Resu
         }
         Err(e) => {
             warn!("Cookie verification failed for {}: {}", chosen_key, e);
+            session_watcher::start(app, WatchTarget { profile_key: chosen_key, cookie_db: chosen.cookie_db.clone(), rejected_stamp: chosen.token_stamp });
             if profiles_len > 1 {
                 let _ = app.emit(events::AUTH_PROFILE_SELECTION_NEEDED, ());
             } else {
@@ -167,8 +185,11 @@ pub async fn list_profiles(_app: AppHandle) -> Result<Vec<ProfileSummary>, Strin
 /// If no valid token is found, emits `auth-reauth-needed` so the frontend can prompt the user.
 #[tauri::command]
 pub async fn refresh_auth(app: AppHandle) -> Result<bool, String> {
+    let state = app.state::<AuthState>();
+    let sign_outs = state.sign_out_count();
+
     // Fast path: re-verify the cached token without rescanning cookies.
-    let cached_token = app.state::<AuthState>().get_token();
+    let cached_token = state.get_token();
     if let Some(token) = cached_token {
         if verify_token(&token).await.is_ok() {
             return Ok(true);
@@ -176,9 +197,8 @@ pub async fn refresh_auth(app: AppHandle) -> Result<bool, String> {
         info!("Cached token verification failed, falling back to cookie scan");
     }
 
-    let state = app.state::<AuthState>();
     let _guard = state.lock_refresh().await;
-    rescan_or_request_reauth_locked(&app).await
+    rescan_or_request_reauth_locked(&app, sign_outs).await
 }
 
 /// Signs out by clearing cached auth state and emitting signed-out event.
@@ -187,8 +207,7 @@ pub async fn refresh_auth(app: AppHandle) -> Result<bool, String> {
 /// to SoundCloud in their browser. It only clears the app's cached token.
 #[tauri::command]
 pub async fn sign_out(app: AppHandle) -> Result<(), String> {
-    let state = app.state::<AuthState>();
-    state.clear();
+    app.state::<AuthState>().sign_out();
     app.state::<LibraryCache>().clear();
     app.state::<crate::services::playlist_tracks_cache::PlaylistTracksCache>().clear();
     app.state::<crate::services::selections::SelectionCache>().clear();

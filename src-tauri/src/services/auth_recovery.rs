@@ -52,6 +52,7 @@ pub async fn recover_after_401(stale_token: &str) -> Option<String> {
     let state = app.state::<AuthState>();
     let _guard = state.lock_refresh().await;
 
+    let sign_outs = state.sign_out_count();
     let cached = state.get_token();
     let action = decide(cached.as_deref(), stale_token, state.recovery_attempted_within(stale_token, ATTEMPT_WINDOW));
     log::info!("[auth_recovery] Cached token present: {}, decided action: {:?}", cached.is_some(), action);
@@ -60,14 +61,14 @@ pub async fn recover_after_401(stale_token: &str) -> Option<String> {
         RecoveryAction::UseCached(token) => Some(token),
         RecoveryAction::GiveUp => None,
         RecoveryAction::VerifyStale => {
-            let recovered = verify_or_rescan(app, &state, stale_token).await;
+            let recovered = verify_or_rescan(app, &state, stale_token, sign_outs).await;
             state.mark_recovery_attempted(stale_token);
             recovered
         }
     }
 }
 
-async fn verify_or_rescan(app: &AppHandle, state: &AuthState, stale_token: &str) -> Option<String> {
+async fn verify_or_rescan(app: &AppHandle, state: &AuthState, stale_token: &str, sign_outs: u64) -> Option<String> {
     match verify_token(stale_token).await {
         Ok(_) => {
             log::info!("[auth_recovery] Stale token still valid via /me, 401 is not token-related; not retrying");
@@ -76,7 +77,7 @@ async fn verify_or_rescan(app: &AppHandle, state: &AuthState, stale_token: &str)
         Err(e) => log::warn!("[auth_recovery] Token verification failed, rescanning browser cookies: {}", e),
     }
 
-    match rescan_or_request_reauth_locked(app).await {
+    match rescan_or_request_reauth_locked(app, sign_outs).await {
         Ok(true) => {
             let new_token = state.get_token();
             log::info!(

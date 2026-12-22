@@ -39,6 +39,7 @@ pub mod related;
 pub mod resolve_link;
 pub mod search;
 pub mod selections;
+pub mod session_watcher;
 pub mod sidecar;
 pub mod storage;
 pub mod stream;

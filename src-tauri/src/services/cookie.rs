@@ -1,7 +1,15 @@
 use log::{info, warn};
+use rusqlite::{Connection, OpenFlags};
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 
 pub const WARNING_APPBOUND_ENCRYPTION: &str = "appbound_encryption";
+
+const CHROMIUM_QUERY: &str =
+    "SELECT CAST(value AS BLOB), CAST(encrypted_value AS BLOB) FROM cookies WHERE name = 'oauth_token' AND host_key LIKE '%soundcloud.com' ORDER BY host_key, path";
+const FIREFOX_QUERY: &str =
+    "SELECT CAST(value AS BLOB), x'' FROM moz_cookies WHERE name = 'oauth_token' AND host LIKE '%soundcloud.com' ORDER BY host, path, originAttributes";
 
 /// A single browser cookie, flattened for replay into an in-app WebView.
 #[derive(Clone)]
@@ -36,6 +44,8 @@ pub struct ProfileToken {
     pub oauth_token: String,
     pub datadome: Option<String>,
     pub soundcloud_cookie_count: usize,
+    pub cookie_db: PathBuf,
+    pub token_stamp: Option<u64>,
 }
 
 impl std::fmt::Debug for ProfileToken {
@@ -71,6 +81,8 @@ struct ProfileCookies {
     browser: &'static str,
     browser_order: u8,
     label: String,
+    cookie_db: PathBuf,
+    token_stamp: Option<u64>,
     cookies: Vec<rookie::enums::Cookie>,
 }
 
@@ -235,12 +247,35 @@ fn read_profile_cookies(candidate: &CandidateProfile, domains: Option<Vec<String
     rookie::any_browser(path_str, domains, key_str).map_err(|e| e.to_string())
 }
 
+/// Hash of the stored `oauth_token` rows, without decrypting them. `None` when there is no such cookie.
+pub fn token_stamp(cookie_db: &Path) -> Result<Option<u64>, String> {
+    // immutable=1 ignores the browser's lock, and matches what rookie reads.
+    let mut uri = url::Url::from_file_path(cookie_db).map_err(|()| format!("not an absolute path: {}", cookie_db.display()))?;
+    uri.set_query(Some("mode=ro&immutable=1"));
+    let conn = Connection::open_with_flags(uri.as_str(), OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI).map_err(|e| e.to_string())?;
+
+    let is_firefox = cookie_db.file_name().is_some_and(|name| name == "cookies.sqlite");
+    let mut stmt = conn.prepare(if is_firefox { FIREFOX_QUERY } else { CHROMIUM_QUERY }).map_err(|e| e.to_string())?;
+    let rows = stmt
+        .query_map([], |row| Ok((row.get::<_, Option<Vec<u8>>>(0)?, row.get::<_, Option<Vec<u8>>>(1)?)))
+        .and_then(Iterator::collect::<Result<Vec<_>, _>>)
+        .map_err(|e| e.to_string())?;
+    if rows.is_empty() {
+        return Ok(None);
+    }
+    let mut hasher = DefaultHasher::new();
+    rows.hash(&mut hasher);
+    Ok(Some(hasher.finish()))
+}
+
 fn gather_profiles(domains: Option<Vec<String>>) -> (Vec<ProfileCookies>, bool, Option<String>) {
     let mut profiles = Vec::new();
     let mut appbound_hit = false;
     let mut standalone_datadome: Option<String> = None;
 
     for candidate in candidate_profiles() {
+        // Taken before the read, so a token saved in between still counts as a change.
+        let stamp = token_stamp(&candidate.cookie_db);
         match read_profile_cookies(&candidate, domains.clone()) {
             Ok(cookies) => {
                 let empty_count = cookies.iter().filter(|c| c.name == "oauth_token" && c.value.is_empty()).count();
@@ -255,7 +290,19 @@ fn gather_profiles(domains: Option<Vec<String>>) -> (Vec<ProfileCookies>, bool, 
                 if standalone_datadome.is_none() {
                     standalone_datadome = find_datadome(&cookies);
                 }
-                profiles.push(ProfileCookies { browser: candidate.browser, browser_order: candidate.browser_order, label: candidate.label, cookies });
+                // On Windows the browser may lock the database until rookie's read releases it.
+                let token_stamp = stamp.or_else(|_| token_stamp(&candidate.cookie_db)).unwrap_or_else(|e| {
+                    warn!("[cookie] Cannot stamp {}/{}: {}", candidate.browser, candidate.label, e);
+                    None
+                });
+                profiles.push(ProfileCookies {
+                    browser: candidate.browser,
+                    browser_order: candidate.browser_order,
+                    label: candidate.label,
+                    cookie_db: candidate.cookie_db,
+                    token_stamp,
+                    cookies,
+                });
             }
             Err(err_msg) => {
                 warn!("Failed to read cookies from {}/{}: {}", candidate.browser, candidate.label, err_msg);
@@ -299,6 +346,8 @@ pub fn enumerate_profile_tokens() -> ProfileScan {
                 oauth_token: oauth_value,
                 datadome: dd,
                 soundcloud_cookie_count: sc_count,
+                cookie_db: p.cookie_db,
+                token_stamp: p.token_stamp,
             })
         })
         .collect();
@@ -352,7 +401,7 @@ mod tests {
     }
 
     fn make_profile(browser: &'static str, order: u8, label: &str, cookies: Vec<rookie::enums::Cookie>) -> ProfileCookies {
-        ProfileCookies { browser, browser_order: order, label: label.to_string(), cookies }
+        ProfileCookies { browser, browser_order: order, label: label.to_string(), cookie_db: PathBuf::new(), token_stamp: None, cookies }
     }
 
     // ── soundcloud_cookie_count ───────────────────────────────────────────────
@@ -451,11 +500,77 @@ mod tests {
             oauth_token: "super_secret_token".to_string(),
             datadome: Some("secret_datadome".to_string()),
             soundcloud_cookie_count: 5,
+            cookie_db: PathBuf::new(),
+            token_stamp: None,
         };
         let debug = format!("{:?}", token);
         assert!(!debug.contains("super_secret_token"));
         assert!(!debug.contains("secret_datadome"));
         assert!(debug.contains("[redacted]"));
         assert!(debug.contains("Chrome:Default"));
+    }
+
+    // ── token_stamp ───────────────────────────────────────────────────────────
+
+    fn chromium_db(dir: &tempfile::TempDir) -> PathBuf {
+        let path = dir.path().join("Cookies");
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch("CREATE TABLE cookies (host_key TEXT, path TEXT, name TEXT, value TEXT, encrypted_value BLOB);").unwrap();
+        path
+    }
+
+    fn set_chromium_cookie(path: &Path, name: &str, encrypted: &[u8]) {
+        let conn = Connection::open(path).unwrap();
+        conn.execute("DELETE FROM cookies WHERE name = ?1", [name]).unwrap();
+        conn.execute("INSERT INTO cookies VALUES ('soundcloud.com', '/', ?1, '', ?2)", rusqlite::params![name, encrypted]).unwrap();
+    }
+
+    #[test]
+    fn test_token_stamp_changes_only_with_the_oauth_token() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = chromium_db(&dir);
+        assert_eq!(token_stamp(&db).unwrap(), None);
+
+        set_chromium_cookie(&db, "oauth_token", b"v10old");
+        let old = token_stamp(&db).unwrap();
+        assert!(old.is_some());
+
+        set_chromium_cookie(&db, "datadome", b"v10other");
+        assert_eq!(token_stamp(&db).unwrap(), old);
+
+        set_chromium_cookie(&db, "oauth_token", b"v10new");
+        assert_ne!(token_stamp(&db).unwrap(), old);
+    }
+
+    #[test]
+    fn test_token_stamp_reads_a_database_locked_by_the_browser() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = chromium_db(&dir);
+        set_chromium_cookie(&db, "oauth_token", b"v10old");
+        let browser = Connection::open(&db).unwrap();
+        browser.execute_batch("BEGIN EXCLUSIVE").unwrap();
+        assert!(token_stamp(&db).unwrap().is_some());
+    }
+
+    #[test]
+    fn test_token_stamp_reads_firefox() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = dir.path().join("cookies.sqlite");
+        let conn = Connection::open(&db).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE moz_cookies (host TEXT, path TEXT, name TEXT, value TEXT, originAttributes TEXT);
+             INSERT INTO moz_cookies VALUES ('soundcloud.com', '/', 'oauth_token', 'old', '');",
+        )
+        .unwrap();
+        let old = token_stamp(&db).unwrap();
+        assert!(old.is_some());
+        conn.execute("UPDATE moz_cookies SET value = 'new'", []).unwrap();
+        assert_ne!(token_stamp(&db).unwrap(), old);
+    }
+
+    #[test]
+    fn test_token_stamp_errors_on_missing_database() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(token_stamp(&dir.path().join("Cookies")).is_err());
     }
 }

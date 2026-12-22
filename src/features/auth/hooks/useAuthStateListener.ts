@@ -31,7 +31,13 @@ export function useAuthStateListener(): void {
         unlistenAuthState = await listen<AuthData>('auth-state-changed', (event) => {
           void logger.debug(`[useAuthStateListener] Received auth-state-changed: ${JSON.stringify(event.payload)}`);
           if (mounted && event.payload) {
+            const { userId: previousUserId, closeConnectHelp, closePicker } = useAuthStore.getState();
             setAuth(event.payload);
+            if (event.payload.isSignedIn) {
+              closeConnectHelp();
+              // A token refresh of the current account must not interrupt an account switch.
+              if (event.payload.userId !== previousUserId) closePicker();
+            }
           }
         });
 

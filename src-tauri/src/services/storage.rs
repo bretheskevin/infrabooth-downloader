@@ -1,3 +1,4 @@
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 use tokio::sync::Mutex as AsyncMutex;
@@ -28,11 +29,20 @@ pub struct AuthState {
     datadome: Mutex<Option<String>>,
     refresh_guard: AsyncMutex<()>,
     last_recovery_attempt: Mutex<Option<(String, Instant)>>,
+    watch_generation: AtomicU64,
+    sign_out_count: AtomicU64,
 }
 
 impl Default for AuthState {
     fn default() -> Self {
-        Self { cached: Mutex::new(None), datadome: Mutex::new(None), refresh_guard: AsyncMutex::new(()), last_recovery_attempt: Mutex::new(None) }
+        Self {
+            cached: Mutex::new(None),
+            datadome: Mutex::new(None),
+            refresh_guard: AsyncMutex::new(()),
+            last_recovery_attempt: Mutex::new(None),
+            watch_generation: AtomicU64::new(0),
+            sign_out_count: AtomicU64::new(0),
+        }
     }
 }
 
@@ -75,6 +85,30 @@ impl AuthState {
 
     pub fn get_profile_key(&self) -> Option<String> {
         self.cached.lock().expect("AuthState lock poisoned").as_ref().and_then(|a| a.profile_key.clone())
+    }
+
+    /// Invalidates the running session watcher, if any, and returns the id for the next one.
+    pub fn next_watch_generation(&self) -> u64 {
+        self.watch_generation.fetch_add(1, Ordering::SeqCst) + 1
+    }
+
+    pub fn is_current_watch(&self, generation: u64) -> bool {
+        self.watch_generation.load(Ordering::SeqCst) == generation
+    }
+
+    /// Clears the cached auth, stops the session watcher and invalidates the checks in progress.
+    pub fn sign_out(&self) {
+        self.next_watch_generation();
+        self.sign_out_count.fetch_add(1, Ordering::SeqCst);
+        self.clear();
+    }
+
+    pub fn sign_out_count(&self) -> u64 {
+        self.sign_out_count.load(Ordering::SeqCst)
+    }
+
+    pub fn signed_out_since(&self, sign_outs: u64) -> bool {
+        self.sign_out_count() != sign_outs
     }
 
     pub fn mark_recovery_attempted(&self, token: &str) {
@@ -158,6 +192,40 @@ mod tests {
     fn test_recovery_attempted_within_false_when_never_attempted() {
         let state = AuthState::default();
         assert!(!state.recovery_attempted_within("t", Duration::from_secs(60)));
+    }
+
+    #[test]
+    fn test_next_watch_generation_invalidates_previous_watch() {
+        let state = AuthState::default();
+        let first = state.next_watch_generation();
+        assert!(state.is_current_watch(first));
+        let second = state.next_watch_generation();
+        assert!(!state.is_current_watch(first));
+        assert!(state.is_current_watch(second));
+    }
+
+    #[test]
+    fn test_sign_out_clears_auth_and_invalidates_watch_and_checks() {
+        let state = AuthState::default();
+        state.set(CachedAuth { oauth_token: "t".to_string(), user_id: 1, profile_key: None });
+        let watch = state.next_watch_generation();
+        let sign_outs = state.sign_out_count();
+
+        state.sign_out();
+
+        assert!(state.get_token().is_none());
+        assert!(!state.is_current_watch(watch));
+        assert!(state.signed_out_since(sign_outs));
+        assert!(!state.signed_out_since(state.sign_out_count()));
+    }
+
+    #[test]
+    fn test_rejection_by_a_concurrent_check_is_not_a_sign_out() {
+        let state = AuthState::default();
+        let queued_check = state.sign_out_count();
+        state.next_watch_generation();
+        state.clear();
+        assert!(!state.signed_out_since(queued_check));
     }
 
     #[test]

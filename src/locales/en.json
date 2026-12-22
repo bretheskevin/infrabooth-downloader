@@ -95,7 +95,7 @@
       "description": "No SoundCloud session was found in your browser. Log in to SoundCloud, then check again.",
       "step1": "Open SoundCloud in your browser",
       "step2": "Log in to your account",
-      "step3": "Return here and click “Check again”",
+      "step3": "Return here and click “Check again” (your browser can take up to 30 seconds to save the session)",
       "openSoundcloud": "Open SoundCloud",
       "checkAgain": "Check again",
       "appbound": {

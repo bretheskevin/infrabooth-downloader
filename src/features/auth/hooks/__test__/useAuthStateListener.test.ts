@@ -46,7 +46,15 @@ describe('useAuthStateListener', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     eventListeners.clear();
-    useAuthStore.setState({ isSignedIn: false, username: null, plan: null, isPickerOpen: false, profiles: [] });
+    useAuthStore.setState({
+      isSignedIn: false,
+      userId: null,
+      username: null,
+      plan: null,
+      isPickerOpen: false,
+      isConnectHelpOpen: false,
+      profiles: [],
+    });
   });
 
   afterEach(() => {
@@ -104,6 +112,29 @@ describe('useAuthStateListener', () => {
     expect(useAuthStore.getState().isSignedIn).toBe(true);
     expect(useAuthStore.getState().username).toBe('testuser');
     expect(useAuthStore.getState().plan).toBe('Pro Unlimited');
+  });
+
+  it('should close the sign-in dialogs when the backend reconnects on its own', () => {
+    useAuthStore.setState({ isConnectHelpOpen: true, isPickerOpen: true });
+    renderHook(() => useAuthStateListener());
+
+    act(() => {
+      eventListeners.get('auth-state-changed')!({ payload: { isSignedIn: true, userId: 1, username: 'testuser', plan: null } });
+    });
+
+    expect(useAuthStore.getState().isConnectHelpOpen).toBe(false);
+    expect(useAuthStore.getState().isPickerOpen).toBe(false);
+  });
+
+  it('should keep the account picker open when the current account token is refreshed', () => {
+    useAuthStore.setState({ isSignedIn: true, userId: 1, username: 'testuser', isPickerOpen: true });
+    renderHook(() => useAuthStateListener());
+
+    act(() => {
+      eventListeners.get('auth-state-changed')!({ payload: { isSignedIn: true, userId: 1, username: 'testuser', plan: null } });
+    });
+
+    expect(useAuthStore.getState().isPickerOpen).toBe(true);
   });
 
   it('should handle sign out event', async () => {
