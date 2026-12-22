@@ -29,5 +29,5 @@ Do not add: quick-read facts; generic language/framework knowledge; one-off task
 
 ## Maintenance Actions
 
-- Renaming memories: References are updated automatically if handled via Serena's memory rename tool.
-- Checking for stale memories (e.g. after deletion): Call `serena memories check` for a report.
+- Renaming memories: Update every reference by hand; find them with `grep -rn 'mem:<old-name>' .serena/memories`.
+- Checking for stale memories (e.g. after deletion): List references with `grep -rnoE 'mem:[a-z0-9_/-]+' .serena/memories` and fix those without a matching file.

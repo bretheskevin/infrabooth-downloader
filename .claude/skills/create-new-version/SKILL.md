@@ -102,10 +102,10 @@ Ask the user to confirm. If they request changes, apply and re-show the table. D
 
    This script handles: version bump in 3 files, changelog insertion, npm install, cargo check, git commit, git tag.
 
-5. **Update Serena memories** (if changes are significant, not patch-level):
+5. **Update project memories** (if changes are significant, not patch-level):
    - Analyze what changed since last tag
    - Update relevant architecture/conventions/project memories
-   - Use `list_memories` → `read_memory` → `write_memory`/`edit_memory`
+   - Read and edit the Markdown files in `.serena/memories/` directly
 
 6. Push the commit and tag:
    ```bash
