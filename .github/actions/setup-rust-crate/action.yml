@@ -1,5 +1,5 @@
 name: Setup Rust crate
-description: Prepare src-tauri for cargo without the real frontend bundle nor the ffmpeg sidecar
+description: Prepare src-tauri for cargo without the real frontend bundle or the ffmpeg sidecar
 
 inputs:
   components:
