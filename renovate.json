@@ -67,6 +67,13 @@
       "allowedVersions": "<0.32"
     },
     {
+      "description": "@raycast/eslint-config 2.2.0 requires typescript <6.1.0: lift once Raycast supports TypeScript 7",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["raycast/package.json"],
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<6.1.0"
+    },
+    {
       "description": "Group all non-major GitHub Actions updates into a single PR",
       "matchManagers": ["github-actions"],
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
