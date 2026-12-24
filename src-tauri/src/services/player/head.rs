@@ -55,7 +55,7 @@ pub async fn fetch_head(ctx: &FetchContext, url: &str, max_attempts: u32) -> Res
     if !is_playlist(&body.bytes) {
         return Ok(store_progressive_head(ctx, url, body));
     }
-    let complete = body.total_len.map_or(true, |total| total <= body.bytes.len() as u64);
+    let complete = body.total_len.is_none_or(|total| total <= body.bytes.len() as u64);
     let bytes = if complete { body.bytes } else { refetch_full_playlist(ctx, url, max_attempts).await? };
     store_playlist(ctx, url, &bytes)
 }
