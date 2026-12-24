@@ -78,6 +78,88 @@ jobs:
       - name: Run tests
         run: npm test
 
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build
+
+  rust:
+    name: Rust
+    runs-on: ubuntu-latest
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libasound2-dev \
+            libdbus-1-dev
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: 'npm'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      # The crate embeds remote-dist/ (rust-embed) and Tauri's generate_context! requires frontendDist
+      # to exist; the real frontend bundle is checked by the build job.
+      - name: Build embedded frontend assets
+        run: |
+          npm run build:remote
+          mkdir -p dist
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # tauri-build requires the externalBin sidecar for the host triple; the real ffmpeg is only needed to bundle.
+      - name: Create ffmpeg sidecar placeholder
+        run: |
+          HOST_TRIPLE=$(rustc -vV | sed -n 's/^host: //p')
+          install -m 755 /dev/null "src-tauri/binaries/ffmpeg-${HOST_TRIPLE}"
+
+      - name: Cargo check
+        working-directory: src-tauri
+        run: cargo check --locked --all-targets
+
+      - name: Cargo clippy
+        working-directory: src-tauri
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Cargo test
+        working-directory: src-tauri
+        run: cargo test --locked
+
   nsis-drift-check:
     name: NSIS Template Drift Check
     runs-on: ubuntu-latest
