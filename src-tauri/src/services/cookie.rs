@@ -135,6 +135,7 @@ fn select_best_profile(candidates: Vec<ProfileCookies>) -> Option<ProfileCookies
 
 // ── Profile enumeration helpers ───────────────────────────────────────────────
 
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 fn chromium_cookie_db(profile_dir: &Path) -> Option<PathBuf> {
     let network = profile_dir.join("Network").join("Cookies");
     if network.exists() {
@@ -148,6 +149,7 @@ fn chromium_cookie_db(profile_dir: &Path) -> Option<PathBuf> {
     }
 }
 
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 fn chromium_profile_dirs(user_data: &Path) -> Vec<(String, PathBuf)> {
     let mut result = Vec::new();
     let default_dir = user_data.join("Default");
@@ -164,6 +166,7 @@ fn chromium_profile_dirs(user_data: &Path) -> Vec<(String, PathBuf)> {
     result
 }
 
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 fn add_chromium_browser(candidates: &mut Vec<CandidateProfile>, browser: &'static str, order: u8, user_data: &Path, key_path: Option<PathBuf>) {
     for (label, profile_dir) in chromium_profile_dirs(user_data) {
         if let Some(cookie_db) = chromium_cookie_db(&profile_dir) {
@@ -172,6 +175,7 @@ fn add_chromium_browser(candidates: &mut Vec<CandidateProfile>, browser: &'stati
     }
 }
 
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 fn add_firefox_profiles(candidates: &mut Vec<CandidateProfile>, order: u8, firefox_base: &Path) {
     let profiles_dir = firefox_base.join("Profiles");
     let Ok(entries) = std::fs::read_dir(&profiles_dir) else { return };
