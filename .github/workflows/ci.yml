@@ -4,6 +4,9 @@ on:
   pull_request:
     branches: [main]
 
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
   commitlint:
     name: Lint Commits
@@ -77,6 +80,70 @@ jobs:
 
       - name: Run tests
         run: npm test
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build
+
+  rust-lint:
+    name: Rust Check & Clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libasound2-dev \
+            libdbus-1-dev
+
+      - name: Setup Rust crate
+        uses: ./.github/actions/setup-rust-crate
+        with:
+          components: clippy
+
+      - name: Cargo check
+        working-directory: src-tauri
+        run: cargo check --locked --all-targets
+
+      - name: Cargo clippy
+        working-directory: src-tauri
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+  # Not on Linux: rquest's static BoringSSL shadows the system libcrypto that SQLCipher links there,
+  # so test binaries fail to link. On macOS SQLCipher uses CommonCrypto, as in the release builds.
+  rust-test:
+    name: Rust Test
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Rust crate
+        uses: ./.github/actions/setup-rust-crate
+
+      - name: Cargo test
+        working-directory: src-tauri
+        run: cargo test --locked
 
   nsis-drift-check:
     name: NSIS Template Drift Check

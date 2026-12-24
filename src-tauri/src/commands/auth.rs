@@ -1,4 +1,5 @@
 use crate::services::cookie::enumerate_profile_tokens;
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 use crate::services::http::SOUNDCLOUD_URL;
 use crate::services::library::LibraryCache;
 use crate::services::oauth::verify_token;

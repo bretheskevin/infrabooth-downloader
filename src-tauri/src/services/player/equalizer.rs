@@ -365,7 +365,7 @@ mod tests {
         (0..frames)
             .flat_map(|n| {
                 let value = (0.25 * (2.0 * PI * frequency * n as f64 / f64::from(sample_rate)).sin()) as f32;
-                std::iter::repeat(value).take(channels)
+                std::iter::repeat_n(value, channels)
             })
             .collect()
     }

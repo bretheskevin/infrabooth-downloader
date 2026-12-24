@@ -320,7 +320,6 @@ async fn handle_ws(mut socket: WebSocket, state: AppState) {
     }
 }
 
-#[expect(clippy::result_large_err, reason = "axum early-return response; built at most once per request")]
 async fn authorized_client_id(state: &AppState, token: &str, tag: &str) -> Result<String, Response> {
     if !state.authorize(token) {
         return Err((StatusCode::UNAUTHORIZED, "Unauthorized").into_response());
@@ -480,7 +479,6 @@ where
     Ok(cache.set_and_enrich(playlists))
 }
 
-#[expect(clippy::result_large_err, reason = "axum early-return response; built at most once per request")]
 fn authorize_signed_in(state: &AppState, token: &str, tag: &str) -> Result<(), Response> {
     if !state.authorize(token) {
         return Err((StatusCode::UNAUTHORIZED, "Unauthorized").into_response());
