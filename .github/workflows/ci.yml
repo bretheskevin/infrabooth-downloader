@@ -134,7 +134,7 @@ jobs:
   # so test binaries fail to link. On macOS SQLCipher uses CommonCrypto, as in the release builds.
   rust-test:
     name: Rust Test
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
 
