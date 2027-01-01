@@ -7,7 +7,7 @@
 4. **Concurrent processing** → spawn_pending_tasks up to max_concurrent
 5. **Per-track pipeline** (pipeline.rs: download_and_convert):
    a. Build PipelineConfig (track_url, output_dir, metadata, playlist_context, oauth_token, download_url)
-   b. Check for existing file (scan_existing_track_ids)
+   b. Already-downloaded tracks were filtered out beforehand by the queue (`TrackIndex::scan`, see Existing tracks)
    c. Resolve stream URL (stream.rs: resolve_stream_url)
    d. Try original download first (lossless if available)
    e. Fall back to transcoding download via FFmpeg sidecar
@@ -31,6 +31,13 @@
 - Computed by `compute_preview_only`: non-empty transcodings AND every transcoding `snipped`
 - Set in `TrackInfo::from(RawTrackInfo)`; propagated by all track-listing services (playlist, liked_tracks, new_tracks, search)
 - Frontend surfaces it as the Go+ badge on TrackRow (i18n `track.goPlusBadge*`)
+
+## Existing tracks (`services/existing_tracks.rs`)
+- Opening a cloud placeholder (Nextcloud, iCloud, OneDrive) makes the OS download the whole file, even just to read its ID3 tag: never open MP3s of a user folder from a display path
+- `TrackIndex` (managed as `Arc<TrackIndex>`, persisted in app data `track-index.json`) maps path → size + mtime + track id; stat never triggers a download
+- mtime is compared to the second: cloud providers drop subseconds once a file goes online-only
+- `OnlineOnlyFiles::Skip` for display (an unknown placeholder shows as not downloaded), `Read` before a queue download or a Rekordbox export so a track is never downloaded twice
+- A sync `#[tauri::command]` runs on the main thread and freezes the window: file I/O goes in an async command + `spawn_blocking`
 
 ## Rate Limiting
 - Detected from FFmpeg 429 errors or API responses

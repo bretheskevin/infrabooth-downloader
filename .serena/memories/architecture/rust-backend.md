@@ -60,7 +60,8 @@ auth, comments, download, ffmpeg, playlist, settings, updater, library, search, 
 - `models.rs` — constants (INFRABOOTH_FOLDER_NAME, MASTER_DB_FILENAME), DTOs (ExportTrackRequest, ExportResult, RekordboxStatus, RekordboxConfig)
 
 ### Support
-- `metadata.rs` — ID3 tag embedding, artwork download, existing track ID scanning
+- `metadata.rs` — ID3 tag embedding, artwork download
+- `existing_tracks.rs` — finds already-downloaded tracks in a folder without opening cloud placeholders (`mem:architecture/download-pipeline`)
 - `filename.rs` — path sanitization (UNSAFE_CHARS replacement)
 - `paths.rs` — default download/app data dirs + path-confinement helpers (`confine_writable`, `confine_writable_existing`) that validate untrusted caller-supplied paths via a deny-list (OS-core system dirs only): `confine_writable` for paths that may not yet exist, `confine_writable_existing` for paths that must already exist. No home-directory allowlist.
 - `sidecar.rs` — FFmpeg binary version detection

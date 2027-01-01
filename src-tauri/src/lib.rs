@@ -398,6 +398,7 @@ pub fn run() {
                 log::info!("Log directory: {}", log_dir.display());
             }
 
+            app.manage(Arc::new(services::existing_tracks::TrackIndex::load(&app.path().app_data_dir()?)));
             app.manage(services::player::PlayerHandle::spawn(app.handle().clone()));
             services::player::media_controls::init(app.handle());
             services::player::dock_menu::init(app.handle());

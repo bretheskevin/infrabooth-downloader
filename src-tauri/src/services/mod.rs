@@ -8,6 +8,7 @@ pub mod config;
 pub mod cookie;
 pub mod downloader;
 pub mod events;
+pub mod existing_tracks;
 pub mod ffmpeg;
 pub mod http;
 pub mod metadata;
