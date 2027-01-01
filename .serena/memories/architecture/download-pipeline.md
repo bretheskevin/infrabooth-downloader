@@ -38,6 +38,7 @@
 - mtime is compared to the second: cloud providers drop subseconds once a file goes online-only
 - `OnlineOnlyFiles::Skip` for display (an unknown placeholder shows as not downloaded), `Read` before a queue download or a Rekordbox export so a track is never downloaded twice
 - A sync `#[tauri::command]` runs on the main thread and freezes the window: file I/O goes in an async command + `spawn_blocking`
+- Scans run concurrently and can finish out of order: frontend callers of `scanExistingTracks` drop the result of a superseded scan (`cancelled` flag in the effect)
 
 ## Rate Limiting
 - Detected from FFmpeg 429 errors or API responses

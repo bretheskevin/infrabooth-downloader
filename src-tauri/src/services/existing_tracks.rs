@@ -59,7 +59,7 @@ struct ScanStats {
 #[derive(Default)]
 struct Listing {
     mp3s: Vec<(PathBuf, Metadata)>,
-    folders: Vec<PathBuf>,
+    listed_dirs: HashSet<PathBuf>,
 }
 
 /// Remembers which SoundCloud track each MP3 holds, so known files are recognised without being opened.
@@ -89,20 +89,13 @@ impl TrackIndex {
         log::info!("[existing_tracks] Scanning {:?} for {} tracks, {:?}", output_dir, track_ids.len(), options);
 
         let wanted: HashSet<&str> = track_ids.iter().map(String::as_str).collect();
-        let mut stats = ScanStats::default();
+        let listing = list_mp3s(output_dir, options.recursive);
+        let mut stats = ScanStats { index_changed: self.forget_missing(&listing), ..ScanStats::default() };
         let mut found = HashMap::new();
-        let mut dirs = vec![output_dir.to_path_buf()];
-        while let Some(dir) = dirs.pop() {
-            let Some(listing) = list_dir(&dir) else { continue };
-            stats.index_changed |= self.forget_missing(&dir, &listing.mp3s);
-            for (path, metadata) in listing.mp3s {
-                let track_id = self.track_id_of(&path, &metadata, options.online_only, is_online_only(&metadata), &mut stats);
-                if let Some(id) = track_id.filter(|id| wanted.contains(id.as_str())) {
-                    found.insert(id, path);
-                }
-            }
-            if options.recursive {
-                dirs.extend(listing.folders);
+        for (path, metadata) in listing.mp3s {
+            let track_id = self.track_id_of(&path, &metadata, options.online_only, is_online_only(&metadata), &mut stats);
+            if let Some(id) = track_id.filter(|id| wanted.contains(id.as_str())) {
+                found.insert(id, path);
             }
         }
 
@@ -140,11 +133,11 @@ impl TrackIndex {
         track_id
     }
 
-    fn forget_missing(&self, dir: &Path, present: &[(PathBuf, Metadata)]) -> bool {
-        let present: HashSet<&Path> = present.iter().map(|(path, _)| path.as_path()).collect();
+    fn forget_missing(&self, listing: &Listing) -> bool {
+        let present: HashSet<&Path> = listing.mp3s.iter().map(|(path, _)| path.as_path()).collect();
         let mut files = self.lock();
         let before = files.len();
-        files.retain(|path, _| path.parent() != Some(dir) || present.contains(path.as_path()));
+        files.retain(|path, _| present.contains(path.as_path()) || !path.parent().is_some_and(|dir| listing.listed_dirs.contains(dir)));
         files.len() != before
     }
 
@@ -189,18 +182,32 @@ fn read_index(path: &Path) -> HashMap<PathBuf, IndexedFile> {
         })
 }
 
-fn list_dir(dir: &Path) -> Option<Listing> {
-    let entries = std::fs::read_dir(dir).inspect_err(|e| log::warn!("[existing_tracks] Could not list {:?}: {}", dir, describe_io_error(e))).ok()?;
+fn list_mp3s(output_dir: &Path, recursive: bool) -> Listing {
     let mut listing = Listing::default();
-    for path in entries.flatten().map(|entry| entry.path()) {
-        match std::fs::metadata(&path) {
-            Ok(metadata) if metadata.is_dir() => listing.folders.push(path),
-            Ok(metadata) if path.extension().is_some_and(|extension| extension == "mp3") => listing.mp3s.push((path, metadata)),
-            Ok(_) => {}
-            Err(e) => log::warn!("[existing_tracks] Could not stat {:?}: {}", path, describe_io_error(&e)),
+    let mut dirs = vec![output_dir.to_path_buf()];
+    while let Some(dir) = dirs.pop() {
+        let entries = match std::fs::read_dir(&dir) {
+            Ok(entries) => entries,
+            Err(e) => {
+                log::warn!("[existing_tracks] Could not list {:?}: {}", dir, describe_io_error(&e));
+                continue;
+            }
+        };
+        for path in entries.flatten().map(|entry| entry.path()) {
+            match std::fs::metadata(&path) {
+                Ok(metadata) if metadata.is_dir() => {
+                    if recursive {
+                        dirs.push(path);
+                    }
+                }
+                Ok(metadata) if path.extension().is_some_and(|extension| extension == "mp3") => listing.mp3s.push((path, metadata)),
+                Ok(_) => {}
+                Err(e) => log::warn!("[existing_tracks] Could not stat {:?}: {}", path, describe_io_error(&e)),
+            }
         }
+        listing.listed_dirs.insert(dir);
     }
-    Some(listing)
+    listing
 }
 
 fn read_track_id(path: &Path) -> id3::Result<Option<String>> {
@@ -386,6 +393,26 @@ mod tests {
         let saved = fs::read_to_string(data.path().join(INDEX_FILE_NAME))?;
         assert!(!saved.contains("a.mp3"), "{saved}");
         assert!(saved.contains("b.mp3"), "{saved}");
+        Ok(())
+    }
+
+    #[test]
+    fn recursive_scan_forgets_files_deleted_from_subfolders() -> TestResult {
+        let data = tempdir()?;
+        let music = music_dir_with("a.mp3", "1")?;
+        let artist = music.path().join("Artist A");
+        fs::create_dir_all(&artist)?;
+        write_mp3(&artist.join("b.mp3"), Some("2"))?;
+        let recursive = ScanOptions { recursive: true, ..DISPLAY };
+        let index = TrackIndex::load(data.path());
+        index.scan(music.path(), &ids(&["1", "2"]), recursive);
+
+        fs::remove_file(artist.join("b.mp3"))?;
+        index.scan(music.path(), &ids(&["1", "2"]), recursive);
+
+        let saved = fs::read_to_string(data.path().join(INDEX_FILE_NAME))?;
+        assert!(saved.contains("a.mp3"), "{saved}");
+        assert!(!saved.contains("b.mp3"), "{saved}");
         Ok(())
     }
 

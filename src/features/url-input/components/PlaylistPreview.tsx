@@ -26,11 +26,20 @@ export function PlaylistPreview({ playlist, onDownload, isDownloading = false }:
       return;
     }
 
+    let cancelled = false;
     const trackIds = playlist.tracks.map((track) => String(track.id));
     commands
       .scanExistingTracks(downloadPath, trackIds)
-      .then((result) => setExistingCount(Object.keys(result).length))
-      .catch(() => setExistingCount(0));
+      .then((result) => {
+        if (!cancelled) setExistingCount(Object.keys(result).length);
+      })
+      .catch(() => {
+        if (!cancelled) setExistingCount(0);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [downloadPath, playlist.id, playlist.tracks]);
 
   const artworkUrl = getArtworkUrl(playlist.artwork_url ?? playlist.tracks[0]?.artwork_url ?? null);
