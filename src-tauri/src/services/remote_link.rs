@@ -44,31 +44,13 @@ pub fn save(dir: &Path, link: &RemoteLink) -> io::Result<PathBuf> {
 
 fn load(dir: &Path) -> Option<RemoteLink> {
     let path = dir.join(LINK_FILE_NAME);
-    let raw = match std::fs::read_to_string(&path) {
-        Ok(raw) => raw,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => {
-            log::info!("[remote] no saved link at {}, generating a new one", path.display());
-            return None;
-        }
-        Err(e) => {
-            log::error!("[remote] saved link unreadable at {}: {}", path.display(), private_file::describe_io_error(&e));
-            return None;
-        }
-    };
-    match serde_json::from_str::<RemoteLink>(&raw) {
-        Ok(link) if !link.token.is_empty() => {
-            log::info!("[remote] loaded saved link from {} (port {})", path.display(), link.port);
-            Some(link)
-        }
-        Ok(_) => {
-            log::warn!("[remote] saved link at {} has an empty token, generating a new one", path.display());
-            None
-        }
-        Err(e) => {
-            log::warn!("[remote] saved link at {} is corrupt, generating a new one: {e}", path.display());
-            None
-        }
+    let link: RemoteLink = private_file::read_json("remote", "saved link", &path)?;
+    if link.token.is_empty() {
+        log::warn!("[remote] saved link at {} has an empty token, generating a new one", path.display());
+        return None;
     }
+    log::info!("[remote] loaded saved link from {} (port {})", path.display(), link.port);
+    Some(link)
 }
 
 pub fn load_or_fresh(dir: &Path) -> RemoteLink {

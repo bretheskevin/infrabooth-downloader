@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { commands, type TrackInfo } from '@/bindings';
 import { logger } from '@/lib/logger';
-import { seedFilePath } from '@/hooks/useDownloadState';
+import { seedFilePath } from './useDownloadState';
 
 const EMPTY_SET = new Set<number>();
 
@@ -50,6 +50,6 @@ export function useDownloadedTracks(
 
   return {
     downloadedIds,
-    downloadedCount: downloadedIds.size,
+    downloadedCount: tracks?.filter((t) => downloadedIds.has(t.id)).length ?? 0,
   };
 }

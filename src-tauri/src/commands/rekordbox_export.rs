@@ -10,7 +10,8 @@ use crate::models::error::{DownloadError, ErrorResponse, RekordboxError};
 use crate::models::track::TrackCore;
 use crate::services::cancellation::{ActiveProcess, CancellationState};
 use crate::services::events::REKORDBOX_EXPORT_PROGRESS;
-use crate::services::metadata::{scan_existing_track_ids, TrackMetadata};
+use crate::services::existing_tracks::{OnlineOnlyFiles, ScanOptions, TrackIndex};
+use crate::services::metadata::TrackMetadata;
 use crate::services::pipeline::{download_and_convert, CancellationHandles, PipelineConfig};
 use crate::services::rekordbox::models::{ExportResult, ExportTrackRequest, RekordboxExportProgressEvent, RekordboxExportStatus, ALL_TRACKS_PLAYLIST_NAME};
 use crate::services::rekordbox::{file_manager, playlist};
@@ -100,8 +101,9 @@ async fn resolve_track_sources(
         .map_err(|e| ErrorResponse { code: "DOWNLOAD_PATH_ERROR".to_string(), message: format!("Failed to create export downloads directory: {}", e) })?;
 
     let track_ids: Vec<String> = tracks.iter().map(|t| t.track_id.clone()).collect();
-    let scan_dir = scan_dir.to_path_buf();
-    let existing = tokio::task::spawn_blocking(move || scan_existing_track_ids(&scan_dir, &track_ids, true))
+    let index = Arc::clone(&app.state::<Arc<TrackIndex>>());
+    let existing = index
+        .scan_off_thread(scan_dir.to_path_buf(), track_ids, ScanOptions { recursive: true, online_only: OnlineOnlyFiles::Read }, cancel_state.subscribe())
         .await
         .map_err(|e| ErrorResponse { code: "SCAN_ERROR".to_string(), message: e.to_string() })?;
     let oauth_token = app.state::<AuthState>().get_token();

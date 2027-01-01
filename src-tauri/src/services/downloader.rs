@@ -14,6 +14,7 @@ use tokio::sync::{watch, Mutex};
 
 use crate::models::error::DownloadError;
 use crate::models::ErrorResponse;
+use crate::services::cancellation::cancelled;
 use crate::services::events;
 use crate::services::pipeline::{CancellationHandles, PipelineConfig};
 use crate::services::sidecar::bytes_to_string;
@@ -496,14 +497,6 @@ async fn send_original_cdn_request(client: &rquest::Client, url: &str, track_id:
             log::warn!("[downloader] Original CDN request for track {} got no response within {:?}", track_id, ORIGINAL_HEADERS_TIMEOUT);
             None
         }
-    }
-}
-
-/// Resolves once cancellation is requested; never resolves without a cancel channel.
-async fn cancelled(cancel_rx: &Option<watch::Receiver<bool>>) {
-    let Some(mut rx) = cancel_rx.clone() else { return std::future::pending().await };
-    if rx.wait_for(|&cancelled| cancelled).await.is_err() {
-        std::future::pending::<()>().await;
     }
 }
 

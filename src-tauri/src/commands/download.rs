@@ -11,7 +11,8 @@ use crate::models::{ErrorResponse, HasErrorCode, TrackCore};
 use crate::services::cancellation::CancellationState;
 use crate::services::downloader::DownloadProgressEvent;
 use crate::services::events;
-use crate::services::metadata::{scan_existing_track_ids, TrackMetadata};
+use crate::services::existing_tracks::{OnlineOnlyFiles, ScanOptions, TrackIndex};
+use crate::services::metadata::TrackMetadata;
 use crate::services::paths::{confine_writable, get_downloads_dir};
 use crate::services::pipeline::{download_and_convert, PipelineConfig};
 use crate::services::queue::{DownloadQueue, QueueItem, QueueProcessContext};
@@ -164,12 +165,25 @@ fn resolve_output_dir(app: &tauri::AppHandle, output_dir: Option<String>) -> Res
 }
 
 #[tauri::command]
-pub fn scan_existing_tracks(output_dir: String, track_ids: Vec<String>) -> HashMap<String, String> {
-    let dir = match confine_writable(Path::new(&output_dir)) {
-        Ok(dir) if dir.exists() => dir,
-        _ => return HashMap::new(),
-    };
-    scan_existing_track_ids(&dir, &track_ids, false).into_iter().map(|(id, path)| (id, path.to_string_lossy().to_string())).collect()
+pub async fn scan_existing_tracks(output_dir: String, track_ids: Vec<String>, app: tauri::AppHandle) -> HashMap<String, String> {
+    let index = Arc::clone(&app.state::<Arc<TrackIndex>>());
+    let options = ScanOptions { recursive: false, online_only: OnlineOnlyFiles::Skip };
+    let scan = tokio::task::spawn_blocking(move || match confine_writable(Path::new(&output_dir)) {
+        Ok(dir) if dir.exists() => index.scan(&dir, &track_ids, options),
+        Ok(dir) => {
+            log::info!("[scan_existing_tracks] {:?} does not exist, nothing to scan", dir);
+            HashMap::new()
+        }
+        Err(e) => {
+            log::warn!("[scan_existing_tracks] {:?} rejected: {}", output_dir, e);
+            HashMap::new()
+        }
+    });
+    let found = scan.await.unwrap_or_else(|e| {
+        log::error!("[scan_existing_tracks] Scan task failed: {}", e);
+        HashMap::new()
+    });
+    found.into_iter().map(|(id, path)| (id, path.to_string_lossy().to_string())).collect()
 }
 
 #[cfg(test)]

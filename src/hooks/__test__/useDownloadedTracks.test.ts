@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { useDownloadedTracks } from '../useDownloadedTracks';
 import type { TrackInfo } from '@/bindings';
 import { createMockTrackInfo } from '@/test/factories';
@@ -97,5 +97,40 @@ describe('useDownloadedTracks', () => {
     });
 
     expect(mockScanExistingTracks).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not count tracks of the previous list while the next one is scanned', async () => {
+    mockScanExistingTracks.mockResolvedValueOnce({ '1': '/downloads/track-1.mp3' }).mockReturnValueOnce(new Promise(() => {}));
+
+    const { result, rerender } = renderHook(({ tracks }) => useDownloadedTracks(tracks, '/downloads'), {
+      initialProps: { tracks: [makeTrack(1)] },
+    });
+    await waitFor(() => {
+      expect(result.current.downloadedCount).toBe(1);
+    });
+
+    rerender({ tracks: [makeTrack(2)] });
+
+    expect(result.current.downloadedCount).toBe(0);
+  });
+
+  it('ignores the scan of a previous list that finishes last', async () => {
+    let finishFirstScan: (found: Record<string, string>) => void = () => {};
+    mockScanExistingTracks
+      .mockReturnValueOnce(new Promise((resolve) => (finishFirstScan = resolve)))
+      .mockResolvedValueOnce({ '2': '/downloads/track-2.mp3' });
+
+    const { result, rerender } = renderHook(({ tracks }) => useDownloadedTracks(tracks, '/downloads'), {
+      initialProps: { tracks: [makeTrack(1)] },
+    });
+    rerender({ tracks: [makeTrack(2)] });
+    await waitFor(() => {
+      expect(result.current.downloadedCount).toBe(1);
+    });
+
+    await act(async () => finishFirstScan({ '1': '/downloads/track-1.mp3' }));
+
+    expect(result.current.downloadedIds).toEqual(new Set([2]));
+    expect(result.current.downloadedCount).toBe(1);
   });
 });

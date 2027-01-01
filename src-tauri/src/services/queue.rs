@@ -13,7 +13,8 @@ use crate::models::TrackCore;
 use crate::services::cancellation::ActiveProcess;
 use crate::services::downloader::{DownloadProgressEvent, PlaylistContext};
 use crate::services::events;
-use crate::services::metadata::{scan_existing_track_ids, TrackMetadata};
+use crate::services::existing_tracks::{OnlineOnlyFiles, ScanOptions, TrackIndex};
+use crate::services::metadata::TrackMetadata;
 use crate::services::pipeline::{download_and_convert, CancellationHandles, PipelineConfig};
 use crate::services::rate_limit_choice::{DownloadRateLimitedEvent, RateLimitChoice, RateLimitChoiceState};
 use crate::services::storage::AuthState;
@@ -266,9 +267,13 @@ impl DownloadQueue {
 
         // Pre-scan for already-downloaded tracks (blocking I/O on a dedicated thread)
         let track_ids: Vec<String> = self.items.iter().map(|item| item.core.track_id.clone()).collect();
-        let scan_dir = ctx.output_dir.clone();
-        let existing_ids: HashSet<String> =
-            tokio::task::spawn_blocking(move || scan_existing_track_ids(&scan_dir, &track_ids, false)).await.unwrap_or_default().into_keys().collect();
+        let index = Arc::clone(&app.state::<Arc<TrackIndex>>());
+        let options = ScanOptions { recursive: false, online_only: OnlineOnlyFiles::Read };
+        let existing = index.scan_off_thread(ctx.output_dir.clone(), track_ids, options, ctx.cancel_rx.clone()).await.unwrap_or_else(|e| {
+            log::error!("[queue] Scan for already-downloaded tracks failed: {}", e);
+            HashMap::new()
+        });
+        let existing_ids: HashSet<String> = existing.into_keys().collect();
 
         if !existing_ids.is_empty() {
             log::info!("[queue] Found {} already-downloaded tracks, skipping", existing_ids.len());
