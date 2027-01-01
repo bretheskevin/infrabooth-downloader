@@ -25,7 +25,7 @@ pub struct ScanOptions {
     pub online_only: OnlineOnlyFiles,
 }
 
-/// Cloud providers round modification times to the second, so a finer stamp would stop matching once a file goes online-only.
+/// Cloud providers drop the subseconds of modification times, so a finer stamp would stop matching once a file goes online-only.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 struct FileStamp {
     size: u64,
@@ -59,7 +59,7 @@ struct ScanStats {
 #[derive(Default)]
 struct Listing {
     mp3s: Vec<(PathBuf, Metadata)>,
-    listed_dirs: HashSet<PathBuf>,
+    fully_listed_dirs: HashSet<PathBuf>,
 }
 
 /// Remembers which SoundCloud track each MP3 holds, so known files are recognised without being opened.
@@ -137,7 +137,7 @@ impl TrackIndex {
         let present: HashSet<&Path> = listing.mp3s.iter().map(|(path, _)| path.as_path()).collect();
         let mut files = self.lock();
         let before = files.len();
-        files.retain(|path, _| present.contains(path.as_path()) || !path.parent().is_some_and(|dir| listing.listed_dirs.contains(dir)));
+        files.retain(|path, _| present.contains(path.as_path()) || !path.parent().is_some_and(|dir| listing.fully_listed_dirs.contains(dir)));
         files.len() != before
     }
 
@@ -193,7 +193,16 @@ fn list_mp3s(output_dir: &Path, recursive: bool) -> Listing {
                 continue;
             }
         };
-        for path in entries.flatten().map(|entry| entry.path()) {
+        let mut fully_listed = true;
+        for entry in entries {
+            let path = match entry {
+                Ok(entry) => entry.path(),
+                Err(e) => {
+                    log::warn!("[existing_tracks] Could not list an entry of {:?}: {}", dir, describe_io_error(&e));
+                    fully_listed = false;
+                    continue;
+                }
+            };
             match std::fs::metadata(&path) {
                 Ok(metadata) if metadata.is_dir() => {
                     if recursive {
@@ -202,10 +211,15 @@ fn list_mp3s(output_dir: &Path, recursive: bool) -> Listing {
                 }
                 Ok(metadata) if path.extension().is_some_and(|extension| extension == "mp3") => listing.mp3s.push((path, metadata)),
                 Ok(_) => {}
-                Err(e) => log::warn!("[existing_tracks] Could not stat {:?}: {}", path, describe_io_error(&e)),
+                Err(e) => {
+                    log::warn!("[existing_tracks] Could not stat {:?}: {}", path, describe_io_error(&e));
+                    fully_listed &= e.kind() == std::io::ErrorKind::NotFound;
+                }
             }
         }
-        listing.listed_dirs.insert(dir);
+        if fully_listed {
+            listing.fully_listed_dirs.insert(dir);
+        }
     }
     listing
 }
@@ -413,6 +427,25 @@ mod tests {
         let saved = fs::read_to_string(data.path().join(INDEX_FILE_NAME))?;
         assert!(saved.contains("a.mp3"), "{saved}");
         assert!(!saved.contains("b.mp3"), "{saved}");
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn remembers_a_file_that_could_not_be_listed_for_a_while() -> TestResult {
+        let music = music_dir_with("a.mp3", "1")?;
+        let elsewhere = tempdir()?;
+        let (song, moved) = (music.path().join("a.mp3"), elsewhere.path().join("a.mp3"));
+        let index = TrackIndex::default();
+        index.scan(music.path(), &ids(&["1"]), DISPLAY);
+
+        fs::rename(&song, &moved)?;
+        std::os::unix::fs::symlink(&song, &song)?;
+        assert!(index.scan(music.path(), &ids(&["1"]), DISPLAY).is_empty());
+        fs::remove_file(&song)?;
+        fs::rename(&moved, &song)?;
+
+        assert!(index.scan_with(music.path(), &ids(&["1"]), DISPLAY, |_| true).contains_key("1"));
         Ok(())
     }
 

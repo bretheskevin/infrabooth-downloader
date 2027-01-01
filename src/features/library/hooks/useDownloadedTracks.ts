@@ -48,8 +48,10 @@ export function useDownloadedTracks(
     };
   }, [downloadPath, tracks, enabled, refreshKey]);
 
+  const currentIds = new Set(tracks?.map((t) => t.id));
+
   return {
     downloadedIds,
-    downloadedCount: downloadedIds.size,
+    downloadedCount: [...downloadedIds].filter((id) => currentIds.has(id)).length,
   };
 }

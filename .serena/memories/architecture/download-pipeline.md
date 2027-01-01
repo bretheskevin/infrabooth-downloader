@@ -36,6 +36,7 @@
 - Opening a cloud placeholder (Nextcloud, iCloud, OneDrive) makes the OS download the whole file, even just to read its ID3 tag: never open MP3s of a user folder from a display path
 - `TrackIndex` (managed as `Arc<TrackIndex>`, persisted in app data `track-index.json`) maps path → size + mtime + track id; stat never triggers a download
 - mtime is compared to the second: cloud providers drop subseconds once a file goes online-only
+- A folder that could only be partly listed (stat or listing error) prunes nothing from the index: a forgotten placeholder can't be recognised again without downloading it
 - `OnlineOnlyFiles::Skip` for display (an unknown placeholder shows as not downloaded), `Read` before a queue download or a Rekordbox export so a track is never downloaded twice
 - A sync `#[tauri::command]` runs on the main thread and freezes the window: file I/O goes in an async command + `spawn_blocking`
 - Scans run concurrently and can finish out of order: frontend callers of `scanExistingTracks` drop the result of a superseded scan (`cancelled` flag in the effect)

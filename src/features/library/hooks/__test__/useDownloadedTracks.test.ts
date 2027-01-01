@@ -98,4 +98,19 @@ describe('useDownloadedTracks', () => {
 
     expect(mockScanExistingTracks).toHaveBeenCalledTimes(2);
   });
+
+  it('does not count tracks of the previous list while the next one is scanned', async () => {
+    mockScanExistingTracks.mockResolvedValueOnce({ '1': '/downloads/track-1.mp3' }).mockReturnValueOnce(new Promise(() => {}));
+
+    const { result, rerender } = renderHook(({ tracks }) => useDownloadedTracks(tracks, '/downloads'), {
+      initialProps: { tracks: [makeTrack(1)] },
+    });
+    await waitFor(() => {
+      expect(result.current.downloadedCount).toBe(1);
+    });
+
+    rerender({ tracks: [makeTrack(2)] });
+
+    expect(result.current.downloadedCount).toBe(0);
+  });
 });
