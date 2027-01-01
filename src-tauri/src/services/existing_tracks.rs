@@ -65,6 +65,44 @@ struct Listing {
     fully_listed_dirs: HashSet<PathBuf>,
 }
 
+impl Listing {
+    /// Adds the MP3s directly in `dir` and returns its subfolders.
+    fn add_dir(&mut self, dir: PathBuf) -> Vec<PathBuf> {
+        let mut subdirs = Vec::new();
+        let entries = match std::fs::read_dir(&dir) {
+            Ok(entries) => entries,
+            Err(e) => {
+                log::warn!("[existing_tracks] Could not list {:?}: {}", dir, describe_io_error(&e));
+                return subdirs;
+            }
+        };
+        let mut fully_listed = true;
+        for entry in entries {
+            let path = match entry {
+                Ok(entry) => entry.path(),
+                Err(e) => {
+                    log::warn!("[existing_tracks] Could not list an entry of {:?}: {}", dir, describe_io_error(&e));
+                    fully_listed = false;
+                    continue;
+                }
+            };
+            match std::fs::metadata(&path) {
+                Ok(metadata) if metadata.is_dir() => subdirs.push(path),
+                Ok(metadata) if path.extension().is_some_and(|extension| extension == "mp3") => self.mp3s.push((path, metadata)),
+                Ok(_) => {}
+                Err(e) => {
+                    log::warn!("[existing_tracks] Could not stat {:?}: {}", path, describe_io_error(&e));
+                    fully_listed &= e.kind() == std::io::ErrorKind::NotFound;
+                }
+            }
+        }
+        if fully_listed {
+            self.fully_listed_dirs.insert(dir);
+        }
+        subdirs
+    }
+}
+
 /// Remembers which SoundCloud track each MP3 holds, so known files are recognised without being opened.
 #[derive(Default)]
 pub struct TrackIndex {
@@ -196,39 +234,9 @@ fn list_mp3s(output_dir: &Path, recursive: bool) -> Listing {
     let mut listing = Listing::default();
     let mut dirs = vec![output_dir.to_path_buf()];
     while let Some(dir) = dirs.pop() {
-        let entries = match std::fs::read_dir(&dir) {
-            Ok(entries) => entries,
-            Err(e) => {
-                log::warn!("[existing_tracks] Could not list {:?}: {}", dir, describe_io_error(&e));
-                continue;
-            }
-        };
-        let mut fully_listed = true;
-        for entry in entries {
-            let path = match entry {
-                Ok(entry) => entry.path(),
-                Err(e) => {
-                    log::warn!("[existing_tracks] Could not list an entry of {:?}: {}", dir, describe_io_error(&e));
-                    fully_listed = false;
-                    continue;
-                }
-            };
-            match std::fs::metadata(&path) {
-                Ok(metadata) if metadata.is_dir() => {
-                    if recursive {
-                        dirs.push(path);
-                    }
-                }
-                Ok(metadata) if path.extension().is_some_and(|extension| extension == "mp3") => listing.mp3s.push((path, metadata)),
-                Ok(_) => {}
-                Err(e) => {
-                    log::warn!("[existing_tracks] Could not stat {:?}: {}", path, describe_io_error(&e));
-                    fully_listed &= e.kind() == std::io::ErrorKind::NotFound;
-                }
-            }
-        }
-        if fully_listed {
-            listing.fully_listed_dirs.insert(dir);
+        let subdirs = listing.add_dir(dir);
+        if recursive {
+            dirs.extend(subdirs);
         }
     }
     listing
@@ -508,6 +516,36 @@ mod tests {
         fs::rename(&moved, &song)?;
 
         assert!(scan_as_online_only(&index, music.path(), &["1"], DISPLAY).contains_key("1"));
+        Ok(())
+    }
+
+    #[test]
+    fn remembers_the_files_of_a_folder_that_was_unreachable_for_a_while() -> TestResult {
+        let root = tempdir()?;
+        let (music, unmounted) = (root.path().join("music"), root.path().join("unmounted"));
+        fs::create_dir(&music)?;
+        write_mp3(&music.join("a.mp3"), Some("1"))?;
+        let index = TrackIndex::default();
+        index.scan(&music, &ids(&["1"]), DISPLAY);
+
+        fs::rename(&music, &unmounted)?;
+        assert!(index.scan(&music, &ids(&["1"]), DISPLAY).is_empty());
+        fs::rename(&unmounted, &music)?;
+
+        assert!(scan_as_online_only(&index, &music, &["1"], DISPLAY).contains_key("1"));
+        Ok(())
+    }
+
+    #[test]
+    fn does_not_remember_a_file_whose_tag_could_not_be_read() -> TestResult {
+        let music = tempdir()?;
+        let unsupported_tag_version = [b'I', b'D', b'3', 9, 0, 0, 0, 0, 0, 0];
+        fs::write(music.path().join("a.mp3"), unsupported_tag_version)?;
+        let index = TrackIndex::default();
+
+        assert!(index.scan(music.path(), &ids(&["1"]), DISPLAY).is_empty());
+
+        assert!(index.lock().is_empty());
         Ok(())
     }
 
