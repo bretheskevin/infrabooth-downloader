@@ -64,6 +64,14 @@ impl Default for CancellationState {
     }
 }
 
+/// Resolves once cancellation is requested; never resolves without a cancel channel.
+pub async fn cancelled(cancel_rx: &Option<watch::Receiver<bool>>) {
+    let Some(mut rx) = cancel_rx.clone() else { return std::future::pending().await };
+    if rx.wait_for(|&cancelled| cancelled).await.is_err() {
+        std::future::pending::<()>().await;
+    }
+}
+
 /// Kill a process and all its children
 fn kill_process_tree(pid: u32) {
     log::info!("[cancellation] Killing process tree for PID {}", pid);

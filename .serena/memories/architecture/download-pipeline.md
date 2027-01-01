@@ -39,7 +39,7 @@
 - A folder that could only be partly listed (stat or listing error) prunes nothing from the index: a forgotten placeholder can't be recognised again without downloading it
 - `OnlineOnlyFiles::Skip` for display (an unknown placeholder shows as not downloaded), `Read` before a queue download or a Rekordbox export so a track is never downloaded twice
 - A sync `#[tauri::command]` runs on the main thread and freezes the window: file I/O goes in an async command + `spawn_blocking`
-- A `Read` scan can spend minutes downloading placeholders: it checks the queue or export `cancel_rx` before each file
+- A `Read` scan can spend minutes downloading placeholders: it reads them last and only while a requested track is still missing. A cancel must end `scan_off_thread` at once, not after the current file: the frontend (`waitForQueueIdle`) starts the next queue after 10 s, and `CancellationState::reset` would revive the old one
 - Scans run concurrently and can finish out of order: the frontend calls `scanExistingTracks` only through `useDownloadedTracks` (`src/hooks/`), which drops superseded results and counts only the current tracks
 
 ## Rate Limiting

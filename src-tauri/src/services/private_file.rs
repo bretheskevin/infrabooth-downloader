@@ -1,6 +1,8 @@
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
+use serde::de::DeserializeOwned;
+
 pub fn write_atomic_private(dir: &Path, file_name: &str, contents: &[u8]) -> io::Result<PathBuf> {
     std::fs::create_dir_all(dir)?;
     let mut temp = tempfile::NamedTempFile::new_in(dir)?;
@@ -14,6 +16,22 @@ pub fn write_atomic_private(dir: &Path, file_name: &str, contents: &[u8]) -> io:
     let path = dir.join(file_name);
     temp.persist(&path).map_err(|e| e.error)?;
     Ok(path)
+}
+
+/// A missing, unreadable or corrupt file is logged and yields `None`.
+pub fn read_json<T: DeserializeOwned>(tag: &str, what: &str, path: &Path) -> Option<T> {
+    let json = match std::fs::read(path) {
+        Ok(json) => json,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {
+            log::info!("[{tag}] no {what} at {}, starting fresh", path.display());
+            return None;
+        }
+        Err(e) => {
+            log::error!("[{tag}] {what} unreadable at {}: {}", path.display(), describe_io_error(&e));
+            return None;
+        }
+    };
+    serde_json::from_slice(&json).inspect_err(|e| log::warn!("[{tag}] {what} at {} is corrupt, starting fresh: {e}", path.display())).ok()
 }
 
 pub fn describe_io_error(e: &io::Error) -> String {
@@ -62,6 +80,23 @@ mod tests {
         let path = write_atomic_private(dir.path(), "f", b"new")?;
         assert_eq!(std::fs::read(&path)?, b"new");
         assert_eq!(std::fs::read_dir(dir.path())?.count(), 1);
+        Ok(())
+    }
+
+    #[test]
+    fn read_json_returns_written_contents() -> TestResult {
+        let dir = tempdir()?;
+        let path = write_atomic_private(dir.path(), "f.json", b"[1,2]")?;
+        assert_eq!(read_json::<Vec<u8>>("test", "file", &path), Some(vec![1, 2]));
+        Ok(())
+    }
+
+    #[test]
+    fn read_json_yields_nothing_for_a_missing_or_corrupt_file() -> TestResult {
+        let dir = tempdir()?;
+        assert_eq!(read_json::<Vec<u8>>("test", "file", &dir.path().join("missing.json")), None);
+        let corrupt = write_atomic_private(dir.path(), "f.json", b"{not json")?;
+        assert_eq!(read_json::<Vec<u8>>("test", "file", &corrupt), None);
         Ok(())
     }
 

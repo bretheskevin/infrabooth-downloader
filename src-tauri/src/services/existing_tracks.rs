@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fs::Metadata;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Instant, UNIX_EPOCH};
 
@@ -8,8 +9,9 @@ use id3::Tag;
 use serde::{Deserialize, Serialize};
 use tokio::sync::watch;
 
+use crate::services::cancellation::cancelled;
 use crate::services::metadata::TRACK_ID_FRAME;
-use crate::services::private_file::{describe_io_error, write_atomic_private};
+use crate::services::private_file::{describe_io_error, read_json, write_atomic_private};
 
 const INDEX_FILE_NAME: &str = "track-index.json";
 
@@ -72,14 +74,28 @@ pub struct TrackIndex {
 
 impl TrackIndex {
     pub fn load(dir: &Path) -> Self {
-        Self { dir: Some(dir.to_path_buf()), files: Mutex::new(read_index(&dir.join(INDEX_FILE_NAME))) }
+        let path = dir.join(INDEX_FILE_NAME);
+        let files: HashMap<PathBuf, IndexedFile> = read_json("existing_tracks", "track index", &path).unwrap_or_default();
+        log::info!("[existing_tracks] Loaded {} files from {:?}", files.len(), path);
+        Self { dir: Some(dir.to_path_buf()), files: Mutex::new(files) }
     }
 
-    /// A cancellation stops the scan before the next file: reading online-only files can take minutes.
+    /// A cancellation returns at once with nothing found, and the scan stops after the file it is reading: the OS can take minutes to download it.
     pub async fn scan_off_thread(
         self: Arc<Self>, output_dir: PathBuf, track_ids: Vec<String>, options: ScanOptions, cancel_rx: watch::Receiver<bool>,
     ) -> Result<HashMap<String, PathBuf>, tokio::task::JoinError> {
-        tokio::task::spawn_blocking(move || self.scan_with(&output_dir, &track_ids, options, is_online_only, || *cancel_rx.borrow())).await
+        let cancel_rx = Some(cancel_rx);
+        let stop = Arc::new(AtomicBool::new(false));
+        let stop_requested = Arc::clone(&stop);
+        let scan =
+            tokio::task::spawn_blocking(move || self.scan_with(&output_dir, &track_ids, options, is_online_only, || stop_requested.load(Ordering::Relaxed)));
+        tokio::select! {
+            found = scan => found,
+            _ = cancelled(&cancel_rx) => {
+                stop.store(true, Ordering::Relaxed);
+                Ok(HashMap::new())
+            }
+        }
     }
 
     pub fn scan(&self, output_dir: &Path, track_ids: &[String], options: ScanOptions) -> HashMap<String, PathBuf> {
@@ -93,17 +109,20 @@ impl TrackIndex {
         log::info!("[existing_tracks] Scanning {:?} for {} tracks, {:?}", output_dir, track_ids.len(), options);
 
         let wanted: HashSet<&str> = track_ids.iter().map(String::as_str).collect();
-        let listing = list_mp3s(output_dir, options.recursive);
+        let mut listing = list_mp3s(output_dir, options.recursive);
         let mut stats = ScanStats { index_changed: self.forget_missing(&listing), ..ScanStats::default() };
         let mut found = HashMap::new();
+        // Files the OS would have to download come last, and are left alone once every track is found.
+        listing.mp3s.sort_by_cached_key(|(path, metadata)| is_online_only(metadata) && self.indexed(path, metadata).is_none());
         for (path, metadata) in listing.mp3s {
             if is_cancelled() {
                 log::info!("[existing_tracks] Scan of {:?} cancelled", output_dir);
                 break;
             }
-            let track_id = self.track_id_of(&path, &metadata, options.online_only, is_online_only(&metadata), &mut stats);
+            let policy = if found.len() == wanted.len() { OnlineOnlyFiles::Skip } else { options.online_only };
+            let track_id = self.track_id_of(&path, &metadata, policy, is_online_only(&metadata), &mut stats);
             if let Some(id) = track_id.filter(|id| wanted.contains(id.as_str())) {
-                found.insert(id, path);
+                found.entry(id).or_insert(path);
             }
         }
 
@@ -118,9 +137,7 @@ impl TrackIndex {
         stats.mp3_files += 1;
         stats.online_only += usize::from(online_only);
 
-        let stamp = FileStamp::of(metadata);
-        let indexed = self.lock().get(path).filter(|file| Some(file.stamp) == stamp).cloned();
-        if let Some(file) = indexed {
+        if let Some(file) = self.indexed(path, metadata) {
             stats.already_indexed += 1;
             return file.track_id;
         }
@@ -134,11 +151,16 @@ impl TrackIndex {
 
         stats.tags_read += 1;
         let track_id = read_track_id(path).ok()?;
-        if let Some(stamp) = stamp {
+        if let Some(stamp) = FileStamp::of(metadata) {
             self.lock().insert(path.to_path_buf(), IndexedFile { stamp, track_id: track_id.clone() });
             stats.index_changed = true;
         }
         track_id
+    }
+
+    fn indexed(&self, path: &Path, metadata: &Metadata) -> Option<IndexedFile> {
+        let stamp = FileStamp::of(metadata)?;
+        self.lock().get(path).filter(|file| file.stamp == stamp).cloned()
     }
 
     fn forget_missing(&self, listing: &Listing) -> bool {
@@ -168,26 +190,6 @@ impl TrackIndex {
     fn lock(&self) -> MutexGuard<'_, HashMap<PathBuf, IndexedFile>> {
         self.files.lock().unwrap_or_else(PoisonError::into_inner)
     }
-}
-
-fn read_index(path: &Path) -> HashMap<PathBuf, IndexedFile> {
-    let json = match std::fs::read(path) {
-        Ok(json) => json,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            log::info!("[existing_tracks] No index at {:?} yet", path);
-            return HashMap::new();
-        }
-        Err(e) => {
-            log::warn!("[existing_tracks] Could not read the index {:?}: {}", path, describe_io_error(&e));
-            return HashMap::new();
-        }
-    };
-    serde_json::from_slice(&json)
-        .inspect(|files: &HashMap<PathBuf, IndexedFile>| log::info!("[existing_tracks] Loaded {} files from {:?}", files.len(), path))
-        .unwrap_or_else(|e| {
-            log::warn!("[existing_tracks] Ignoring the invalid index {:?}: {}", path, e);
-            HashMap::new()
-        })
 }
 
 fn list_mp3s(output_dir: &Path, recursive: bool) -> Listing {
@@ -366,6 +368,40 @@ mod tests {
 
         assert_eq!(found.len(), 1);
         assert_eq!(index.lock().len(), 1);
+        Ok(())
+    }
+
+    #[test]
+    fn download_scan_reads_no_online_only_file_once_every_track_is_found() -> TestResult {
+        let music = music_dir_with("b.mp3", "1")?;
+        let local_size = fs::metadata(music.path().join("b.mp3"))?.len();
+        for name in ["a.mp3", "c.mp3"] {
+            write_mp3(&music.path().join(name), Some("unrelated"))?;
+        }
+        let index = TrackIndex::default();
+
+        let found = index.scan_with(music.path(), &ids(&["1"]), DOWNLOAD, |metadata| metadata.len() != local_size, || false);
+
+        assert_eq!(found, HashMap::from([("1".to_string(), music.path().join("b.mp3"))]));
+        assert_eq!(index.lock().len(), 1);
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn cancelling_does_not_wait_for_the_file_being_read() -> TestResult {
+        let music = tempdir()?;
+        let pipe = music.path().join("a.mp3");
+        assert!(std::process::Command::new("mkfifo").arg(&pipe).status()?.success());
+        let (cancel, cancel_rx) = watch::channel(false);
+        let scan = tokio::spawn(Arc::new(TrackIndex::default()).scan_off_thread(music.path().to_path_buf(), ids(&["1"]), DOWNLOAD, cancel_rx));
+        let stalled_read = tokio::task::spawn_blocking(move || fs::File::options().write(true).open(pipe)).await??;
+
+        cancel.send(true)?;
+        let found = tokio::time::timeout(std::time::Duration::from_secs(5), scan).await;
+        drop(stalled_read);
+
+        assert!(found???.is_empty());
         Ok(())
     }
 
