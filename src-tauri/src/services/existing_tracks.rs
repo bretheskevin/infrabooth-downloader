@@ -6,6 +6,7 @@ use std::time::{Instant, UNIX_EPOCH};
 
 use id3::Tag;
 use serde::{Deserialize, Serialize};
+use tokio::sync::watch;
 
 use crate::services::metadata::TRACK_ID_FRAME;
 use crate::services::private_file::{describe_io_error, write_atomic_private};
@@ -74,17 +75,20 @@ impl TrackIndex {
         Self { dir: Some(dir.to_path_buf()), files: Mutex::new(read_index(&dir.join(INDEX_FILE_NAME))) }
     }
 
+    /// A cancellation stops the scan before the next file: reading online-only files can take minutes.
     pub async fn scan_off_thread(
-        self: Arc<Self>, output_dir: PathBuf, track_ids: Vec<String>, options: ScanOptions,
+        self: Arc<Self>, output_dir: PathBuf, track_ids: Vec<String>, options: ScanOptions, cancel_rx: watch::Receiver<bool>,
     ) -> Result<HashMap<String, PathBuf>, tokio::task::JoinError> {
-        tokio::task::spawn_blocking(move || self.scan(&output_dir, &track_ids, options)).await
+        tokio::task::spawn_blocking(move || self.scan_with(&output_dir, &track_ids, options, is_online_only, || *cancel_rx.borrow())).await
     }
 
     pub fn scan(&self, output_dir: &Path, track_ids: &[String], options: ScanOptions) -> HashMap<String, PathBuf> {
-        self.scan_with(output_dir, track_ids, options, is_online_only)
+        self.scan_with(output_dir, track_ids, options, is_online_only, || false)
     }
 
-    fn scan_with(&self, output_dir: &Path, track_ids: &[String], options: ScanOptions, is_online_only: impl Fn(&Metadata) -> bool) -> HashMap<String, PathBuf> {
+    fn scan_with(
+        &self, output_dir: &Path, track_ids: &[String], options: ScanOptions, is_online_only: impl Fn(&Metadata) -> bool, is_cancelled: impl Fn() -> bool,
+    ) -> HashMap<String, PathBuf> {
         let started = Instant::now();
         log::info!("[existing_tracks] Scanning {:?} for {} tracks, {:?}", output_dir, track_ids.len(), options);
 
@@ -93,6 +97,10 @@ impl TrackIndex {
         let mut stats = ScanStats { index_changed: self.forget_missing(&listing), ..ScanStats::default() };
         let mut found = HashMap::new();
         for (path, metadata) in listing.mp3s {
+            if is_cancelled() {
+                log::info!("[existing_tracks] Scan of {:?} cancelled", output_dir);
+                break;
+            }
             let track_id = self.track_id_of(&path, &metadata, options.online_only, is_online_only(&metadata), &mut stats);
             if let Some(id) = track_id.filter(|id| wanted.contains(id.as_str())) {
                 found.insert(id, path);
@@ -291,6 +299,10 @@ mod tests {
         values.iter().map(|v| v.to_string()).collect()
     }
 
+    fn scan_as_online_only(index: &TrackIndex, dir: &Path, track_ids: &[&str], options: ScanOptions) -> HashMap<String, PathBuf> {
+        index.scan_with(dir, &ids(track_ids), options, |_| true, || false)
+    }
+
     #[test]
     fn finds_only_requested_tracks() -> TestResult {
         let music = music_dir_with("a.mp3", "12345")?;
@@ -332,14 +344,28 @@ mod tests {
     #[test]
     fn display_scan_does_not_read_an_unknown_online_only_file() -> TestResult {
         let music = music_dir_with("a.mp3", "1")?;
-        assert!(TrackIndex::default().scan_with(music.path(), &ids(&["1"]), DISPLAY, |_| true).is_empty());
+        assert!(scan_as_online_only(&TrackIndex::default(), music.path(), &["1"], DISPLAY).is_empty());
         Ok(())
     }
 
     #[test]
     fn download_scan_reads_an_unknown_online_only_file() -> TestResult {
         let music = music_dir_with("a.mp3", "1")?;
-        assert!(TrackIndex::default().scan_with(music.path(), &ids(&["1"]), DOWNLOAD, |_| true).contains_key("1"));
+        assert!(scan_as_online_only(&TrackIndex::default(), music.path(), &["1"], DOWNLOAD).contains_key("1"));
+        Ok(())
+    }
+
+    #[test]
+    fn cancelled_scan_reads_no_further_file() -> TestResult {
+        let music = music_dir_with("a.mp3", "1")?;
+        write_mp3(&music.path().join("b.mp3"), Some("2"))?;
+        let index = TrackIndex::default();
+        let cancelled_after_one_file = || !index.lock().is_empty();
+
+        let found = index.scan_with(music.path(), &ids(&["1", "2"]), DOWNLOAD, |_| true, cancelled_after_one_file);
+
+        assert_eq!(found.len(), 1);
+        assert_eq!(index.lock().len(), 1);
         Ok(())
     }
 
@@ -348,7 +374,7 @@ mod tests {
         let music = music_dir_with("a.mp3", "1")?;
         let index = TrackIndex::default();
         index.scan(music.path(), &ids(&["other"]), DISPLAY);
-        assert!(index.scan_with(music.path(), &ids(&["1"]), DISPLAY, |_| true).contains_key("1"));
+        assert!(scan_as_online_only(&index, music.path(), &["1"], DISPLAY).contains_key("1"));
         Ok(())
     }
 
@@ -363,7 +389,7 @@ mod tests {
 
         file.set_modified(whole_second)?;
 
-        assert!(index.scan_with(music.path(), &ids(&["1"]), DISPLAY, |_| true).contains_key("1"));
+        assert!(scan_as_online_only(&index, music.path(), &["1"], DISPLAY).contains_key("1"));
         Ok(())
     }
 
@@ -388,7 +414,7 @@ mod tests {
 
         let restarted = TrackIndex::load(data.path());
 
-        assert!(restarted.scan_with(music.path(), &ids(&["1"]), DISPLAY, |_| true).contains_key("1"));
+        assert!(scan_as_online_only(&restarted, music.path(), &["1"], DISPLAY).contains_key("1"));
         Ok(())
     }
 
@@ -445,7 +471,7 @@ mod tests {
         fs::remove_file(&song)?;
         fs::rename(&moved, &song)?;
 
-        assert!(index.scan_with(music.path(), &ids(&["1"]), DISPLAY, |_| true).contains_key("1"));
+        assert!(scan_as_online_only(&index, music.path(), &["1"], DISPLAY).contains_key("1"));
         Ok(())
     }
 

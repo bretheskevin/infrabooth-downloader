@@ -269,7 +269,7 @@ impl DownloadQueue {
         let track_ids: Vec<String> = self.items.iter().map(|item| item.core.track_id.clone()).collect();
         let index = Arc::clone(&app.state::<Arc<TrackIndex>>());
         let options = ScanOptions { recursive: false, online_only: OnlineOnlyFiles::Read };
-        let existing = index.scan_off_thread(ctx.output_dir.clone(), track_ids, options).await.unwrap_or_else(|e| {
+        let existing = index.scan_off_thread(ctx.output_dir.clone(), track_ids, options, ctx.cancel_rx.clone()).await.unwrap_or_else(|e| {
             log::error!("[queue] Scan for already-downloaded tracks failed: {}", e);
             HashMap::new()
         });

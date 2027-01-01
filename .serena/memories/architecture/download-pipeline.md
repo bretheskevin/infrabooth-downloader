@@ -39,7 +39,8 @@
 - A folder that could only be partly listed (stat or listing error) prunes nothing from the index: a forgotten placeholder can't be recognised again without downloading it
 - `OnlineOnlyFiles::Skip` for display (an unknown placeholder shows as not downloaded), `Read` before a queue download or a Rekordbox export so a track is never downloaded twice
 - A sync `#[tauri::command]` runs on the main thread and freezes the window: file I/O goes in an async command + `spawn_blocking`
-- Scans run concurrently and can finish out of order: frontend callers of `scanExistingTracks` drop the result of a superseded scan (`cancelled` flag in the effect)
+- A `Read` scan can spend minutes downloading placeholders: it checks the queue or export `cancel_rx` before each file
+- Scans run concurrently and can finish out of order: the frontend calls `scanExistingTracks` only through `useDownloadedTracks` (`src/hooks/`), which drops superseded results and counts only the current tracks
 
 ## Rate Limiting
 - Detected from FFmpeg 429 errors or API responses

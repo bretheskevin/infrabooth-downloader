@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { PlaylistPreview } from '../PlaylistPreview';
 import type { PlaylistInfo } from '@/features/url-input/types/playlist';
 import { createMockTrackInfo } from '@/test/factories';
@@ -272,21 +272,6 @@ describe('PlaylistPreview', () => {
       await waitFor(() => {
         expect(screen.queryByTestId('already-downloaded-count')).not.toBeInTheDocument();
       });
-    });
-
-    it('should ignore the scan of a previous playlist that finishes last', async () => {
-      let finishFirstScan: (found: Record<string, string>) => void = () => {};
-      mockScanExistingTracks
-        .mockReturnValueOnce(new Promise((resolve) => (finishFirstScan = resolve)))
-        .mockResolvedValueOnce({ 1: '/tmp/1.mp3' });
-
-      const { rerender } = render(<PlaylistPreview playlist={mockPlaylist} onDownload={vi.fn()} />);
-      rerender(<PlaylistPreview playlist={mockSingleTrackPlaylist} onDownload={vi.fn()} />);
-      expect(await screen.findByTestId('already-downloaded-count')).toHaveTextContent('1 already downloaded');
-
-      await act(async () => finishFirstScan({ 1: '/tmp/1.mp3', 2: '/tmp/2.mp3' }));
-
-      expect(screen.getByTestId('already-downloaded-count')).toHaveTextContent('1 already downloaded');
     });
 
     it('should not show badge when scan fails', async () => {

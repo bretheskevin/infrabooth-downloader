@@ -1,7 +1,7 @@
 import type { TrackInfo } from '@/bindings';
 import { useTrackDownload } from './useTrackDownload';
 import { useMergedTrackState } from './useMergedTrackState';
-import { useDownloadedTracks } from '@/features/library/hooks/useDownloadedTracks';
+import { useDownloadedTracks } from './useDownloadedTracks';
 
 interface UseTrackDownloadStateParams {
   tracks: TrackInfo[] | undefined;

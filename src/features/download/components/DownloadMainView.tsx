@@ -64,7 +64,7 @@ export function DownloadMainView({ flow, onDownloadTracks }: DownloadMainViewPro
             </div>
           )}
           {media && !isLoading && isPlaylist(media) && (
-            <PlaylistPreview key={media.id} playlist={media} onDownload={handleDownload} isDownloading={false} />
+            <PlaylistPreview playlist={media} onDownload={handleDownload} isDownloading={false} />
           )}
           {media && !isLoading && !isPlaylist(media) && <TrackPreview track={media} onDownload={handleDownload} isDownloading={false} />}
         </>

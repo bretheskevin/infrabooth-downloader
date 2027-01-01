@@ -103,7 +103,7 @@ async fn resolve_track_sources(
     let track_ids: Vec<String> = tracks.iter().map(|t| t.track_id.clone()).collect();
     let index = Arc::clone(&app.state::<Arc<TrackIndex>>());
     let existing = index
-        .scan_off_thread(scan_dir.to_path_buf(), track_ids, ScanOptions { recursive: true, online_only: OnlineOnlyFiles::Read })
+        .scan_off_thread(scan_dir.to_path_buf(), track_ids, ScanOptions { recursive: true, online_only: OnlineOnlyFiles::Read }, cancel_state.subscribe())
         .await
         .map_err(|e| ErrorResponse { code: "SCAN_ERROR".to_string(), message: e.to_string() })?;
     let oauth_token = app.state::<AuthState>().get_token();
